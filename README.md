@@ -1,94 +1,86 @@
-# TIR+ — Calculadora de Tasa Interna de Retorno
+# TIR+ — Calculadora de VAN y TIR
 
-Aplicación académica para resolver ejercicios de VAN y TIR ingresando
-manualmente flujos de caja por periodo. El cálculo se ejecuta localmente en
-Python y no requiere una API, una clave de IA ni el envío de datos a un modelo.
+Aplicación académica para calcular la Tasa Interna de Retorno (TIR), el Valor
+Actual Neto (VAN) y comparar alternativas de inversión. La interfaz está
+construida con Streamlit y el motor de cálculo se ejecuta localmente en Python.
+No requiere API, claves de proveedores externos ni una base de datos.
 
 ## Funcionalidades
 
-- TIR de un proyecto, incluyendo la búsqueda de raíces reales múltiples.
+- TIR de un proyecto, incluida la detección de raíces reales múltiples.
 - Desarrollo de la ecuación del VAN y pasos de resolución.
 - Cálculo del VAN a una TMAR opcional y evaluación de conveniencia.
-- Comparación incremental de dos o más alternativas con una TMAR.
-- Gráficos de los flujos y de la curva VAN/tasa.
-- Periodos y alternativas añadibles desde la interfaz, sin un máximo fijo de proyectos.
-- Asistentes para registrar una inversión, repetir ingresos/costos en un rango de periodos
-  y sumar un valor de salvamento o venta al periodo final.
-- Gráficos dibujados en el navegador, sin CDN ni conexión a internet durante el uso.
+- Comparación incremental de dos o más alternativas con TMAR obligatoria.
+- Tabla editable de flujos, con periodos compartidos entre alternativas.
+- Asistentes para registrar una inversión inicial, repetir un flujo en un rango
+  y sumar un valor de salvamento o venta al último periodo.
+- Gráficos de flujos de caja y de la curva VAN/tasa.
+- TIR mensual y su equivalencia efectiva anual; la TMAR anual se convierte a
+  tasa mensual para los ejercicios con periodos mensuales.
 
-El periodo 0 suele ser una inversión negativa. Los ingresos se ingresan positivos
-y los costos negativos. El asistente de flujos repetidos puede reemplazar el flujo
-de un rango o sumarse a los valores existentes cuando coinciden varios conceptos
-en un periodo. El asistente de salvamento suma el valor ingresado al último periodo.
-La tabla siempre muestra el flujo final que usará el motor. También se puede editar
-cualquier celda directamente. Las tasas se interpretan en la unidad de los periodos
-(por ejemplo, periodos mensuales producen una TIR mensual).
-El selector permite indicar años o meses: al trabajar con meses, la TIR también
-se muestra como tasa efectiva anual equivalente y la TMAR ingresada como anual
-se convierte a su equivalente mensual. Si solo se conoce una TMAR por periodo,
-selecciona «Otra / no especificada» para ingresarla directamente.
+El periodo 0 suele ser una inversión negativa. Ingresa los ingresos como
+positivos y los costos como negativos. Los asistentes para inversión, flujos
+repetidos y salvamento actualizan la tabla; puedes editar cualquier celda
+directamente. Cuando no existe flujo en un periodo, ingresa `0`.
 
-La aplicación no interpreta enunciados, imágenes ni fórmulas simbólicas: esos
-datos deben traducirse a flujos numéricos. Para inversiones, beneficios uniformes
-y salvamento se pueden usar los asistentes, sin sumar esos conceptos fuera de la
-aplicación. Si el enunciado requiere cálculos financieros previos no implementados
-(por ejemplo, determinar el importe de una cuota o de impuestos), se debe calcular
-ese importe o ingresarlo como un flujo de periodo; el motor resuelve VAN/TIR y la
-comparación incremental localmente.
+La aplicación resuelve flujos numéricos; no interpreta enunciados, imágenes ni
+fórmulas simbólicas. Si el enunciado requiere cálculos previos que no forman
+parte del motor (por ejemplo, impuestos o cuotas), calcula esos importes y
+regístralos como flujos.
 
 ## Requisitos
 
-- Python 3.11 o superior.
-- No se necesita conexión a internet para ejecutar la aplicación ni ver los gráficos.
+- Python 3.12 (versión indicada en `.python-version`).
+- `pip` para instalar las dependencias de `requirements.txt`.
 
-## Instalación y ejecución
+## Instalación y ejecución local
 
 ### Windows (PowerShell)
 
 ```powershell
-python -m venv venv
-venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python app.py
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+streamlit run app.py
 ```
 
 ### macOS / Linux
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python app.py
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+streamlit run app.py
 ```
 
-Abre <http://localhost:5000> para usar la aplicación.
+Streamlit abrirá la aplicación en el navegador; normalmente la dirección es
+<http://localhost:8501>. Para detenerla, pulsa `Ctrl+C` en la terminal.
 
 ## Uso
 
-1. Selecciona TIR individual o comparación incremental. En modo incremental
-   aparecen dos alternativas; usa «Agregar alternativa» para añadir más.
-2. Usa el asistente de inversión para escribir el monto positivo; la aplicación
-   lo registra negativo en el periodo 0.
-3. Para un beneficio o costo repetido, especifica los periodos inicial y final
-   y el monto por periodo. Usa «Reemplazar» para llenar el rango o «Sumar» cuando
-   deseas combinarlo con un flujo ya ingresado.
-4. Si hay salvamento o venta, escribe su valor en el asistente correspondiente.
-   Se suma al flujo del último periodo; no lo vuelvas a incluir en la tabla.
-5. Ingresa directamente en la tabla los flujos que varían entre periodos. Usa
-   «Agregar periodo» o «Quitar último periodo» para ajustar la duración. Todas
-   las alternativas mantienen el mismo número de periodos.
-6. Introduce la TMAR como porcentaje (por ejemplo, `13` para 13%). Es obligatoria
-   para el análisis incremental. Con periodos en meses se interpreta como tasa
-   anual y se convierte automáticamente a mensual.
-7. Pulsa «Resolver ejercicio» para consultar los pasos, el resultado y los
-   gráficos.
+1. En la barra lateral, selecciona TIR individual o análisis incremental.
+2. Indica si los periodos representan años, meses u otra unidad. La TMAR es
+   opcional para un proyecto individual y obligatoria en el análisis incremental.
+   Escríbela como porcentaje: por ejemplo, `13` representa 13 %.
+3. Edita los flujos netos por periodo. El periodo 0 corresponde al flujo inicial.
+   Usa `Agregar periodo` o `Quitar último periodo` para cambiar la duración.
+4. En modo incremental, agrega las alternativas necesarias. Todas conservan la
+   misma cantidad de periodos.
+5. Si resulta práctico, usa los asistentes para aplicar inversión inicial,
+   flujos repetidos o salvamento. Revisa el resultado en la tabla editable.
+6. Pulsa **Resolver ejercicio** para consultar la clasificación, el desarrollo,
+   la respuesta y los gráficos.
+
+Para periodos mensuales, la TMAR se interpreta como tasa anual y se convierte
+automáticamente a mensual. Para otra unidad/no especificada, la TMAR se ingresa
+directamente por periodo.
 
 ## Ejemplo
 
-Para una inversión de 1000, un beneficio de 1000 en el periodo 1 y otro de 250
-en el periodo 2, aplica una inversión inicial de `1000` y registra los flujos
-restantes en la tabla. La solución es aproximadamente `20.71 %` por periodo.
-Si la TMAR es 10 %, el VAN a esa TMAR permite evaluar la conveniencia.
+En un proyecto con inversión inicial de 1000, beneficio de 1000 en el periodo 1
+y beneficio de 250 en el periodo 2, ingresa los flujos `-1000`, `1000` y `250`.
+La TIR es aproximadamente `20.71 %` por periodo. Si la TMAR es 10 %, el VAN a
+esa tasa permite evaluar la conveniencia.
 
 ## Pruebas
 
@@ -96,70 +88,37 @@ Si la TMAR es 10 %, el VAN a esa TMAR permite evaluar la conveniencia.
 python -m unittest discover -s tests
 ```
 
-## Despliegue
+## Despliegue con Streamlit Community Cloud
 
-La aplicación no requiere variables de entorno ni claves de proveedores externos.
-El archivo `.python-version` fija Python 3.12 para mantener compatibilidad con
-NumPy 1.26.4.
+La opción recomendada es desplegar desde el repositorio de GitHub usando
+[Streamlit Community Cloud](https://share.streamlit.io/). El proyecto incluye
+`requirements.txt` para instalar Streamlit, Pandas, PyArrow y NumPy. La versión
+de Python para el despliegue se selecciona desde la configuración avanzada de
+la aplicación; elige Python 3.12 para mantenerla alineada con `.python-version`.
 
-### Render — opción recomendada para un despliegue gratuito
+1. Sube el proyecto a un repositorio de GitHub.
+2. Inicia sesión en Streamlit Community Cloud con GitHub y autoriza el acceso
+   al repositorio.
+3. Selecciona **Create app** y elige el repositorio, la rama y `app.py` como
+   archivo principal.
+4. En **Advanced settings**, selecciona Python 3.12.
+5. Pulsa **Deploy**. Streamlit instalará las dependencias y publicará la URL
+   de la aplicación.
+6. Abre esa URL y prueba un cálculo individual y, si lo necesitas, uno
+   incremental.
 
-El repositorio incluye `render.yaml` con el plan gratuito, el comando de
-instalación y el comando de inicio.
+No hay que configurar variables secretas ni servicios externos. La aplicación
+no conserva los ejercicios después de cerrar la sesión. Cada cambio subido a la
+rama desplegada puede publicarse desde el panel de Streamlit Community Cloud.
 
-1. Sube el proyecto a un repositorio de GitHub. Comprueba que `render.yaml`,
-   `.python-version` y `requirements.txt` estén en la raíz.
-2. Crea una cuenta en Render y conecta GitHub.
-3. En el Dashboard selecciona **New → Blueprint** y elige este repositorio y
-   la rama que quieras desplegar.
-4. Render leerá `render.yaml`. Revisa que el servicio `tir-calculadora` muestre
-   el plan **Free** y confirma la aplicación del Blueprint.
-5. Espera a que el despliegue termine y abre la URL `.onrender.com` que Render
-   muestra para el servicio.
-6. Comprueba la página principal y visita `/api/salud`; debe responder
-   `{"estado":"ok"}`.
+### Ejecución en otro servicio
 
-Si el nombre `tir-calculadora` ya está ocupado en Render, cambia `name` en
-`render.yaml`, sube el cambio y vuelve a aplicar el Blueprint. También puedes
-crear un **Web Service** manualmente usando:
+Si se usa un servicio que permita ejecutar procesos web de Python, el comando
+de inicio es:
 
-- Root Directory: `.`
-- Build Command: `pip install -r requirements.txt`
-- Start Command: `gunicorn app:app`
-- Instance Type: **Free**
+```bash
+streamlit run app.py --server.address 0.0.0.0 --server.port $PORT
+```
 
-Los servicios gratuitos de Render se duermen después de 15 minutos sin tráfico
-y el siguiente acceso puede tardar alrededor de un minuto en iniciar. El sistema
-de archivos del servicio no es persistente; esta aplicación no guarda ejercicios
-ni necesita una base de datos. El plan gratuito tiene límites de uso que Render
-puede actualizar.
-
-### Vercel
-
-El proyecto ya incluye `vercel.json`, `api/index.py` y `.python-version`. La
-configuración enruta la aplicación Flask a una función Python y sirve los
-archivos de `static/`.
-
-1. Sube el proyecto a GitHub, incluyendo `vercel.json`, `api/index.py`,
-   `templates/`, `static/`, `requirements.txt` y `.python-version`.
-2. Inicia sesión en Vercel y selecciona **Add New → Project**.
-3. Importa el repositorio de GitHub y confirma que **Root Directory** sea la
-   raíz del repositorio.
-4. Deja que Vercel use `vercel.json`; no establezcas un Output Directory ni
-   reemplaces la configuración de builds/rutas del proyecto.
-5. Comprueba que el framework sea **Other** si Vercel solicita elegir uno.
-   No agregues variables de entorno: la aplicación no las necesita.
-6. Pulsa **Deploy**. Cuando termine, abre la URL que Vercel asigna y prueba
-   también `/api/salud`.
-
-Cada `push` a la rama conectada genera un nuevo despliegue. También puedes
-importar el repositorio desde la CLI de Vercel. Si la página carga sin estilos,
-revisa los logs y confirma que el directorio raíz y el `vercel.json` incluidos
-en el despliegue son los de este proyecto.
-
-El plan Hobby de Vercel aparece actualmente como $0/mes en su [página de
-precios](https://vercel.com/pricing); revisa allí las condiciones y límites
-vigentes. Vercel ejecuta Flask como una función serverless, mientras que Render
-mantiene un servicio web que puede dormir cuando está inactivo. Para este
-proyecto, Render suele ser el camino más directo porque el repositorio ya
-contiene un Blueprint gratuito configurado.
+Configura `$PORT` con el puerto asignado por el proveedor. En Windows, usa el
+comando de entorno equivalente que admita ese proveedor.
