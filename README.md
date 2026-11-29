@@ -167,7 +167,7 @@ mismo con el **canvas**: dibuja el diagrama de flujo de caja y presiona el botó
 | Groq devuelve 429 | Se alcanzó un límite o la cuota/créditos disponibles | Revisa Usage, Limits y Billing; espera al reinicio del límite o utiliza un modelo habilitado |
 | Error 422 "No se pudo interpretar la respuesta de la IA" | La imagen es borrosa o el enunciado es ambiguo | Prueba con mejor luz/enfoque, o edita los datos extraídos manualmente en la pestaña Solución |
 | `OSError: [Errno 98] Address already in use` | El puerto 5000 ya está ocupado | Cierra el proceso anterior o cambia el puerto en la última línea de `app.py` (`port=5001`) |
-| La página carga pero los gráficos no aparecen | Sin conexión a internet (Chart.js se carga desde un CDN) | Verifica tu conexión; el proyecto necesita acceso a `cdnjs.cloudflare.com` |
+| La página carga pero los gráficos no aparecen | Falta el archivo local de Chart.js o la caché conserva una versión anterior | Recarga sin caché (`Ctrl+F5`) y verifica que exista `static/vendor/chart.umd.min.js` |
 
 ---
 

@@ -31,6 +31,13 @@ con esta forma exacta:
 
 Reglas para construir "flujos":
 - El periodo 0 es el momento de la inversión inicial (normalmente NEGATIVO).
+- Si "unidad_tiempo" es "mensual", usa exactamente un elemento por mes:
+  el periodo 0 es la inversión inicial y el mes 36 es el último mes del
+  tercer año. No agregues un mes 37 después del tercer año.
+- Para rentas mensuales que cambian por año, coloca cada renta en todos los
+  meses correspondientes (meses 1-12, 13-24 y 25-36). Si existe venta final,
+  súmala únicamente al último periodo mensual correspondiente (por ejemplo,
+  al mes 36), nunca a un periodo posterior.
 - Si el problema menciona un valor de salvamento o venta final, súmalo en el
   ÚLTIMO periodo junto con el flujo normal de ese periodo.
 - Si los ingresos crecen con un gradiente aritmético o geométrico, o si hay

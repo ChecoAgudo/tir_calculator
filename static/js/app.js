@@ -258,6 +258,13 @@ function renderSolucion(resultado) {
 function renderGraficos(resultado) {
   document.getElementById("graficos-empty").hidden = true;
 
+  if (typeof Chart === "undefined") {
+    document.getElementById("graficos-empty").textContent =
+      "No se pudo cargar la librería gráfica. Recargue la página.";
+    document.getElementById("graficos-empty").hidden = false;
+    return;
+  }
+
   let flujoCaja, curvaVan;
   if (resultado.tipo_analisis === "incremental") {
     flujoCaja = resultado.proyectos[0].grafico_flujo;
