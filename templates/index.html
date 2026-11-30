@@ -4,29 +4,60 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TIR+ | Calculadora de Tasa Interna de Retorno</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <header class="navbar">
     <div class="navbar__brand">
-      <span class="navbar__logo">TIR<span class="navbar__logo-plus">+</span></span>
+      <img class="navbar__logo" src="{{ url_for('static', filename='img/tir-logo.svg') }}" alt="TIR+">
     </div>
     <nav class="navbar__tabs" aria-label="Navegación principal">
-      <button class="tab-btn is-active" data-tab="inicio">Inicio</button>
-      <button class="tab-btn" data-tab="resolucion">Ingreso de datos</button>
-      <button class="tab-btn" data-tab="avanzadas">Funciones avanzadas</button>
-      <button class="tab-btn" data-tab="ayuda">Guía de ayuda</button>
-      <button class="tab-btn" data-tab="solucion">Solución</button>
-      <button class="tab-btn" data-tab="graficos">Gráficos</button>
+      <button class="tab-btn is-active" data-tab="inicio" type="button">
+        <svg class="icon icon--nav" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-home"></use></svg>
+        Inicio
+      </button>
+      <button class="tab-btn" data-tab="resolucion" type="button">
+        <svg class="icon icon--nav" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-input"></use></svg>
+        Ingreso de datos
+      </button>
+      <button class="tab-btn" data-tab="avanzadas" type="button">
+        <svg class="icon icon--nav" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-sparkles"></use></svg>
+        Funciones avanzadas
+      </button>
+      <button class="tab-btn" data-tab="ayuda" type="button">
+        <svg class="icon icon--nav" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-help"></use></svg>
+        Guía de ayuda
+      </button>
+      <button class="tab-btn" data-tab="solucion" type="button">
+        <svg class="icon icon--nav" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-document"></use></svg>
+        Solución
+      </button>
+      <button class="tab-btn" data-tab="graficos" type="button">
+        <svg class="icon icon--nav" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-chart"></use></svg>
+        Gráficos
+      </button>
     </nav>
-    <div class="theme-control">
-      <label for="selector-tema">Tema</label>
-      <select id="selector-tema" aria-label="Apariencia de la interfaz">
-        <option value="sistema">Sistema</option>
-        <option value="claro">Claro</option>
-        <option value="oscuro">Oscuro</option>
-      </select>
-    </div>
+    <details class="theme-picker" id="theme-picker"
+      data-icon-sprite="{{ url_for('static', filename='img/icons.svg') }}">
+      <summary class="theme-trigger" aria-label="Cambiar tema" title="Cambiar tema">
+        <svg class="icon" aria-hidden="true"><use id="theme-current-icon" href="{{ url_for('static', filename='img/icons.svg') }}#icon-monitor"></use></svg>
+      </summary>
+      <div class="theme-menu" role="group" aria-label="Seleccionar tema">
+        <button class="theme-option" type="button" data-theme-choice="sistema"
+          aria-label="Tema del sistema" title="Sistema" aria-pressed="true">
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-monitor"></use></svg>
+        </button>
+        <button class="theme-option" type="button" data-theme-choice="claro"
+          aria-label="Tema claro" title="Claro" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-sun"></use></svg>
+        </button>
+        <button class="theme-option" type="button" data-theme-choice="oscuro"
+          aria-label="Tema oscuro" title="Oscuro" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-moon"></use></svg>
+        </button>
+      </div>
+    </details>
   </header>
 
   <main>
@@ -39,27 +70,15 @@
             un enunciado o una imagen. La IA solo organiza los datos; Python
             calcula la TIR, el VAN y los gráficos.
           </p>
-          <button class="btn btn--primary" id="btn-comenzar">Comenzar a resolver</button>
+          <button class="btn btn--primary" id="btn-comenzar" type="button">
+            Comenzar a resolver
+            <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-arrow-right"></use></svg>
+          </button>
         </div>
-        <div class="hero__diagram" aria-hidden="true">
-          <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
-            <line x1="20" y1="160" x2="300" y2="160" stroke="var(--c-white)" stroke-width="2"/>
-            <polygon points="300,160 290,154 290,166" fill="var(--c-white)"/>
-            <g stroke="var(--c-accent)" stroke-width="3" fill="none">
-              <path d="M60 160 L60 60" />
-              <path d="M140 160 L140 110" />
-              <path d="M220 160 L220 85" />
-              <path d="M280 160 L280 40" />
-            </g>
-            <circle cx="60" cy="60" r="4" fill="var(--c-accent)"/>
-            <circle cx="140" cy="110" r="4" fill="var(--c-accent)"/>
-            <circle cx="220" cy="85" r="4" fill="var(--c-accent)"/>
-            <circle cx="280" cy="40" r="4" fill="var(--c-accent)"/>
-            <text x="55" y="178" fill="var(--c-white-dim)" font-size="11">t0</text>
-            <text x="135" y="178" fill="var(--c-white-dim)" font-size="11">t1</text>
-            <text x="215" y="178" fill="var(--c-white-dim)" font-size="11">t2</text>
-            <text x="273" y="178" fill="var(--c-white-dim)" font-size="11">t3</text>
-          </svg>
+        <div class="hero__visual">
+          <img class="hero__banner" src="{{ url_for('static', filename='img/hero-cashflows.webp') }}"
+            alt="Ejemplo de flujo de caja: egreso inicial negativo en el periodo cero e ingresos netos positivos en los periodos siguientes.">
+          <p class="hero__caption">Una inversión inicial puede generar ingresos netos en periodos posteriores.</p>
         </div>
       </div>
 
@@ -120,13 +139,25 @@
       <p id="datos-ia-importados" class="success-msg" role="status" hidden></p>
       <p id="periodos-resumen" class="period-summary"></p>
       <div class="entry-actions">
-        <button class="btn btn--ghost" id="btn-agregar-periodo" type="button">Agregar periodo</button>
-        <button class="btn btn--ghost" id="btn-quitar-periodo" type="button">Quitar último periodo</button>
-        <button class="btn btn--ghost" id="btn-agregar-proyecto" type="button" hidden>Agregar alternativa</button>
+        <button class="btn btn--ghost" id="btn-agregar-periodo" type="button">
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-plus"></use></svg>
+          Agregar periodo
+        </button>
+        <button class="btn btn--ghost" id="btn-quitar-periodo" type="button">
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-minus"></use></svg>
+          Quitar último periodo
+        </button>
+        <button class="btn btn--ghost" id="btn-agregar-proyecto" type="button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-plus"></use></svg>
+          Agregar alternativa
+        </button>
       </div>
       <p class="hint period-hint">Se mantienen los mismos periodos para todas las alternativas. Puedes quitar periodos solo hasta dejar al menos dos.</p>
 
-      <button class="btn btn--primary btn--wide" id="btn-resolver" type="button">Resolver ejercicio</button>
+      <button class="btn btn--primary btn--wide" id="btn-resolver" type="button">
+        <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-calculator"></use></svg>
+        <span data-button-label>Resolver ejercicio</span>
+      </button>
       <p id="analizar-error" class="error-msg" hidden></p>
     </section>
 
@@ -148,11 +179,15 @@
           <label for="input-imagen-avanzada">Imagen o fotografía</label>
           <input id="input-imagen-avanzada" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
           <p class="hint">Formatos JPG, PNG, WEBP o GIF. Tamaño máximo: 4 MB.</p>
+          <div id="placeholder-imagen-avanzada" class="image-preview-placeholder" aria-hidden="true">
+            <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-image"></use></svg>
+          </div>
           <img id="preview-imagen-avanzada" class="image-preview" alt="Vista previa del problema" hidden>
         </div>
       </div>
       <button class="btn btn--primary btn--wide" id="btn-analizar-avanzado" type="button">
-        Analizar con Groq
+        <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg') }}#icon-sparkles"></use></svg>
+        <span data-button-label>Analizar con Groq</span>
       </button>
       <p id="error-avanzado" class="error-msg" role="alert" hidden></p>
       <p id="estado-avanzado" class="success-msg" role="status" hidden></p>

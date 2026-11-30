@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="44" viewBox="0 0 164 44" role="img">
+  <title>TIR+</title>
+  <text x="1" y="31" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" letter-spacing=".3">TIR</text>
+  <text x="61" y="31" fill="#8eb5ff" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700">+</text>
+  <path d="M94 33V20h8v13m5 0V13h8v20m5 0V7h8v26" fill="none" stroke="#62d7a1" stroke-linecap="round" stroke-width="4"/>
+  <path d="M90 35h39" fill="none" stroke="#dce4f0" stroke-linecap="round" stroke-width="1.5" opacity=".8"/>
+</svg>

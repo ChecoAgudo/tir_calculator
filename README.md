@@ -17,6 +17,9 @@ comparación incremental siempre se realiza con Python.
 - Guía paso a paso para ingresar inversiones, ingresos, costos, salvamento,
   periodos y TMAR.
 - Preferencia de tema claro, oscuro o según el sistema.
+- Iconos SVG para navegación, herramientas y selección del tema, con favicon y
+  logo de TIR+ propios.
+- Banner WebP en la portada que ilustra la inversión inicial y los flujos futuros.
 - Periodos y alternativas añadibles desde la interfaz, sin un máximo fijo de proyectos.
 - Asistentes para registrar una inversión, repetir ingresos/costos en un rango de periodos
   y sumar un valor de salvamento o venta al periodo final.
@@ -115,6 +118,42 @@ en el periodo 2, aplica una inversión inicial de `1000` y registra los flujos
 restantes en la tabla. La solución es aproximadamente `20.71 %` por periodo.
 Si la TMAR es 10 %, el VAN a esa TMAR permite evaluar la conveniencia.
 
+## Identidad visual e iconos
+
+Los recursos visuales de la interfaz se guardan en `static/img/`:
+
+- `favicon.svg`: icono que aparece en la pestaña del navegador. La referencia
+  está en el `<head>` de `templates/index.html`.
+- `tir-logo.svg`: logo horizontal de la barra superior. Puedes reemplazar el
+  archivo por tu propio diseño manteniendo ese nombre y la proporción horizontal.
+- `icons.svg`: colección de iconos pequeños en formato SVG. Cada icono es un
+  `<symbol>` con un identificador, por ejemplo `icon-home` o `icon-sun`.
+- `hero-cashflows.webp`: ilustración de la portada que explica los egresos e
+  ingresos por periodo. Puedes cambiar la imagen manteniendo el mismo nombre.
+
+Para agregar un icono de navegación, primero crea un `<symbol>` en
+`static/img/icons.svg` con `viewBox="0 0 24 24"` y trazo `currentColor`. Después,
+úsalo en el botón correspondiente de `templates/index.html`:
+
+```html
+<svg class="icon" aria-hidden="true">
+  <use href="{{ url_for('static', filename='img/icons.svg') }}#icon-home"></use>
+</svg>
+```
+
+Conserva el texto del botón para que la navegación siga siendo comprensible y
+accesible; `aria-hidden="true"` oculta solamente el dibujo decorativo a los
+lectores de pantalla. El menú de tema usa `icon-monitor`, `icon-sun` e
+`icon-moon`. Si cambias sus identificadores, actualiza también el mapeo de
+`aplicarTema` en `static/js/app.js`. Los botones que se crean dinámicamente
+desde JavaScript usan `svgIcono("identificador")` para mantener los mismos
+iconos y estilos.
+
+El icono de imagen vacío de «Funciones avanzadas» es un símbolo de `icons.svg`;
+al seleccionar un archivo válido se reemplaza por su vista previa. Para que el
+favicon nuevo aparezca después de cambiarlo, actualiza o recarga la página sin
+caché del navegador.
+
 ## Pruebas
 
 ```bash
@@ -123,9 +162,10 @@ python -m unittest discover -s tests
 
 ## Despliegue
 
-La aplicación no requiere variables de entorno ni claves de proveedores externos.
-El archivo `.python-version` fija Python 3.12 para mantener compatibilidad con
-NumPy 1.26.4.
+La entrada manual funciona sin variables de entorno. Para usar las funciones
+avanzadas configura `GROQ_API_KEY` y, opcionalmente, `GROQ_MODEL` en el entorno
+del despliegue. El archivo `.python-version` fija Python 3.12 para mantener
+compatibilidad con NumPy 1.26.4.
 
 ### Render — opción recomendada para un despliegue gratuito
 

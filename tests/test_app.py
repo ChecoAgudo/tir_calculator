@@ -18,7 +18,11 @@ class ResolverApiTests(unittest.TestCase):
         self.assertIn(b'id="btn-quitar-periodo"', respuesta.data)
         self.assertIn(b'id="unidad-periodo"', respuesta.data)
         self.assertIn(b'data-tab="avanzadas"', respuesta.data)
-        self.assertIn(b'id="selector-tema"', respuesta.data)
+        self.assertIn(b'id="theme-picker"', respuesta.data)
+        self.assertIn(b'data-theme-choice="oscuro"', respuesta.data)
+        self.assertIn(b'hero-cashflows.webp', respuesta.data)
+        self.assertIn(b'favicon.svg', respuesta.data)
+        self.assertIn(b'id="placeholder-imagen-avanzada"', respuesta.data)
         self.assertNotIn(b"chart.umd.js", respuesta.data)
 
     def test_resuelve_tir_y_muestra_calculo_van_a_tmar(self):

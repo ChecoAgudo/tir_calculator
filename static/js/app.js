@@ -16,19 +16,31 @@ const btnAgregarProyecto = document.getElementById("btn-agregar-proyecto");
 const btnAgregarPeriodo = document.getElementById("btn-agregar-periodo");
 const btnQuitarPeriodo = document.getElementById("btn-quitar-periodo");
 const btnResolver = document.getElementById("btn-resolver");
+const etiquetaBotonResolver = btnResolver.querySelector("[data-button-label]");
 const errorEntrada = document.getElementById("analizar-error");
 const contenedorDatos = document.getElementById("datos-extraidos");
 const contenedorSolucion = document.getElementById("solucion-detallada");
-const selectorTema = document.getElementById("selector-tema");
+const selectorTema = document.getElementById("theme-picker");
+const opcionesTema = selectorTema.querySelectorAll("[data-theme-choice]");
+const iconoTemaActual = document.getElementById("theme-current-icon");
 const preferenciaSistema = window.matchMedia("(prefers-color-scheme: dark)");
 const CLAVE_TEMA = "tir-calculator-theme";
+let preferenciaTemaActual = "sistema";
 
 function aplicarTema(preferencia, guardar = true) {
   const tema = preferencia === "sistema"
     ? (preferenciaSistema.matches ? "oscuro" : "claro")
     : preferencia;
+  preferenciaTemaActual = preferencia;
   document.documentElement.dataset.theme = tema;
-  selectorTema.value = preferencia;
+  opcionesTema.forEach(opcion => {
+    opcion.setAttribute("aria-pressed", String(opcion.dataset.themeChoice === preferencia));
+  });
+  const iconosTema = { sistema: "monitor", claro: "sun", oscuro: "moon" };
+  iconoTemaActual.setAttribute(
+    "href",
+    `${selectorTema.dataset.iconSprite}#icon-${iconosTema[preferencia]}`,
+  );
   if (guardar) localStorage.setItem(CLAVE_TEMA, preferencia);
   if (ultimoResultado && document.getElementById("tab-graficos").classList.contains("is-active")) {
     renderGraficos(ultimoResultado);
@@ -37,9 +49,21 @@ function aplicarTema(preferencia, guardar = true) {
 
 const temaGuardado = localStorage.getItem(CLAVE_TEMA);
 aplicarTema(["sistema", "claro", "oscuro"].includes(temaGuardado) ? temaGuardado : "sistema", false);
-selectorTema.addEventListener("change", () => aplicarTema(selectorTema.value));
+opcionesTema.forEach(opcion => opcion.addEventListener("click", () => {
+  aplicarTema(opcion.dataset.themeChoice);
+  selectorTema.open = false;
+}));
+document.addEventListener("click", evento => {
+  if (!selectorTema.contains(evento.target)) selectorTema.open = false;
+});
+document.addEventListener("keydown", evento => {
+  if (evento.key === "Escape" && selectorTema.open) {
+    selectorTema.open = false;
+    selectorTema.querySelector("summary").focus();
+  }
+});
 preferenciaSistema.addEventListener("change", () => {
-  if (selectorTema.value === "sistema") aplicarTema("sistema", false);
+  if (preferenciaTemaActual === "sistema") aplicarTema("sistema", false);
 });
 
 function nuevoProyecto(nombre, cantidadPeriodos) {
@@ -75,6 +99,10 @@ function escaparHtml(valor) {
   })[caracter]);
 }
 
+function svgIcono(nombre) {
+  return `<svg class="icon" aria-hidden="true"><use href="${selectorTema.dataset.iconSprite}#icon-${nombre}"></use></svg>`;
+}
+
 function numeroActual(valor) {
   return String(valor).trim() === "" ? 0 : Number(valor);
 }
@@ -96,7 +124,7 @@ function renderProyectos() {
           <input type="text" data-project-name="${indice}" value="${escaparHtml(proyecto.nombre)}" maxlength="60">
         </label>
         ${proyectos.length > 2 && indice > 0
-          ? `<button class="btn btn--ghost btn--remove" data-remove-project="${indice}" type="button">Eliminar alternativa</button>`
+          ? `<button class="btn btn--ghost btn--remove" data-remove-project="${indice}" type="button">${svgIcono("trash")}Eliminar alternativa</button>`
           : ""}
       </div>
 
@@ -109,7 +137,7 @@ function renderProyectos() {
             <p>Escribe el monto positivo; se registrará como salida negativa en el periodo 0.</p>
             <label>Inversión <input type="number" step="any" data-investment="${indice}"
               value="${escaparHtml(proyecto.inversion)}" placeholder="Ej. 570000"></label>
-            <button class="btn btn--ghost" type="button" data-apply-investment="${indice}">Aplicar inversión</button>
+            <button class="btn btn--ghost" type="button" data-apply-investment="${indice}">${svgIcono("trending-down")}Aplicar inversión</button>
           </section>
 
           <section class="assistant-card">
@@ -129,7 +157,7 @@ function renderProyectos() {
                 </select>
               </label>
             </div>
-            <button class="btn btn--ghost" type="button" data-apply-range="${indice}">Aplicar monto al rango</button>
+            <button class="btn btn--ghost" type="button" data-apply-range="${indice}">${svgIcono("repeat")}Aplicar monto al rango</button>
           </section>
 
           <section class="assistant-card">
@@ -137,7 +165,7 @@ function renderProyectos() {
             <p>Se suma al último periodo. No vuelvas a incluirlo en el monto del flujo de ese periodo.</p>
             <label>Valor final <input type="number" step="any" data-salvage="${indice}"
               value="${escaparHtml(proyecto.salvamento)}" placeholder="Ej. 800000"></label>
-            <button class="btn btn--ghost" type="button" data-apply-salvage="${indice}">Sumar al último periodo</button>
+            <button class="btn btn--ghost" type="button" data-apply-salvage="${indice}">${svgIcono("plus")}Sumar al último periodo</button>
           </section>
         </div>
       </details>
@@ -221,7 +249,9 @@ btnAgregarProyecto.addEventListener("click", () => {
 const textoAvanzado = document.getElementById("input-texto-avanzado");
 const imagenAvanzada = document.getElementById("input-imagen-avanzada");
 const vistaPreviaAvanzada = document.getElementById("preview-imagen-avanzada");
+const marcadorVistaPrevia = document.getElementById("placeholder-imagen-avanzada");
 const btnAnalizarAvanzado = document.getElementById("btn-analizar-avanzado");
+const etiquetaBotonAnalizar = btnAnalizarAvanzado.querySelector("[data-button-label]");
 const errorAvanzado = document.getElementById("error-avanzado");
 const estadoAvanzado = document.getElementById("estado-avanzado");
 const datosIaImportados = document.getElementById("datos-ia-importados");
@@ -234,6 +264,7 @@ imagenAvanzada.addEventListener("change", () => {
   if (urlVistaPrevia) URL.revokeObjectURL(urlVistaPrevia);
   urlVistaPrevia = null;
   vistaPreviaAvanzada.hidden = true;
+  marcadorVistaPrevia.hidden = false;
   vistaPreviaAvanzada.removeAttribute("src");
   if (!archivo) return;
 
@@ -252,6 +283,7 @@ imagenAvanzada.addEventListener("change", () => {
   urlVistaPrevia = URL.createObjectURL(archivo);
   vistaPreviaAvanzada.src = urlVistaPrevia;
   vistaPreviaAvanzada.hidden = false;
+  marcadorVistaPrevia.hidden = true;
 });
 
 function cargarFlujosExtraidos(datos) {
@@ -330,7 +362,7 @@ btnAnalizarAvanzado.addEventListener("click", async () => {
   if (texto) formulario.append("texto", texto);
   if (archivo) formulario.append("imagen", archivo);
   btnAnalizarAvanzado.disabled = true;
-  btnAnalizarAvanzado.textContent = "Analizando con Groq...";
+  etiquetaBotonAnalizar.textContent = "Analizando con Groq...";
 
   try {
     const respuesta = await fetch("/api/analizar", { method: "POST", body: formulario });
@@ -343,7 +375,7 @@ btnAnalizarAvanzado.addEventListener("click", async () => {
     mostrarError(errorAvanzado, error.message || "No se pudo completar el análisis.");
   } finally {
     btnAnalizarAvanzado.disabled = false;
-    btnAnalizarAvanzado.textContent = "Analizar con Groq";
+    etiquetaBotonAnalizar.textContent = "Analizar con Groq";
   }
 });
 
@@ -505,7 +537,7 @@ btnResolver.addEventListener("click", async () => {
   }
 
   btnResolver.disabled = true;
-  btnResolver.textContent = "Resolviendo...";
+  etiquetaBotonResolver.textContent = "Resolviendo...";
   try {
     const respuesta = await fetch("/api/resolver", {
       method: "POST",
@@ -526,7 +558,7 @@ btnResolver.addEventListener("click", async () => {
     mostrarError(errorEntrada, `Error de conexión con el servidor: ${error.message}`);
   } finally {
     btnResolver.disabled = false;
-    btnResolver.textContent = "Resolver ejercicio";
+    etiquetaBotonResolver.textContent = "Resolver ejercicio";
   }
 });
 
