@@ -110,6 +110,12 @@ btnAnalizar.addEventListener("click", async () => {
     return;
   }
 
+  if (archivoImagen && archivoImagen.size > window.MAX_UPLOAD_BYTES) {
+    const limiteMb = Math.floor(window.MAX_UPLOAD_BYTES / (1024 * 1024));
+    mostrarError(analizarError, `La imagen supera el límite de ${limiteMb} MB para este entorno.`);
+    return;
+  }
+
   btnAnalizar.disabled = true;
   btnAnalizar.textContent = "Analizando con IA...";
 

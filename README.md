@@ -23,9 +23,8 @@ tir_calculator/
 ├── requirements.txt
 ├── .env.example             # Plantilla de variables de entorno
 ├── templates/index.html      # Interfaz (Inicio / Resolución / Solución / Gráficos)
-├── static/css/style.css       # Paleta azul / blanco / azul marino
-├── static/js/app.js            # Pestañas, canvas manuscrito, llamadas a la API, Chart.js
-├── api/index.py                  # Adaptador para desplegar en Vercel
+├── public/static/              # CSS, JavaScript y Chart.js (CDN de Vercel)
+├── .python-version             # Python 3.12 para despliegues reproducibles
 ├── vercel.json, render.yaml, Procfile   # Archivos de despliegue
 ```
 
@@ -198,19 +197,34 @@ mismo con el **canvas**: dibuja el diagrama de flujo de caja y presiona el botó
    ```
 7. Clic en **Reload** en la pestaña Web. Tu app quedará en `https://tu_usuario.pythonanywhere.com`.
 
-### Opción: Vercel (serverless — más limitada para este tipo de app)
+### Opción: Vercel
 
-Vercel ejecuta Python como **funciones serverless** (sin servidor persistente),
-lo cual funciona para esta app porque cada request es independiente, pero con
-límites de tiempo de ejecución más estrictos que Render/PythonAnywhere.
+Vercel detecta `app.py` como la aplicación Flask y la ejecuta como una
+función Python. Los recursos estáticos se sirven desde `public/static/`.
 
-1. Instala la CLI: `npm install -g vercel`.
-2. Desde la carpeta del proyecto: `vercel login` y luego `vercel`.
-3. Sigue las instrucciones en pantalla (el archivo `vercel.json` ya está configurado
-   para enrutar todo hacia `api/index.py`, que reexporta la app Flask).
-4. Configura las variables de entorno en el dashboard de Vercel
-   (**Settings → Environment Variables**): `GOOGLE_API_KEY`, `GEMINI_MODEL`.
-5. `vercel --prod` para publicar la versión final.
+1. Sube el proyecto a GitHub y crea un proyecto en Vercel importando el
+   repositorio `ChecoAgudo/tir_calculator`.
+2. En **Settings → Git**, elige la **Production Branch**. Vercel despliega
+   las demás ramas como Preview por defecto; no es necesario fusionarlas con
+   `main` para probarlas.
+3. En **Settings → Environment Variables**, agrega `GOOGLE_API_KEY` como
+   secreto y `GEMINI_MODEL` con valor `gemini-2.5-flash`. Aplica las variables
+   a **Preview** y **Production** según las ramas que vayas a desplegar.
+   Define también `FLASK_SECRET_KEY` con un valor aleatorio.
+4. Confirma que el **Root Directory** sea la raíz del proyecto (donde están
+   `app.py`, `requirements.txt` y `vercel.json`), y deja habilitados los
+   comandos de instalación y build automáticos.
+5. Cada push a una rama genera su despliegue. Los pushes a la rama configurada
+   como producción actualizan el despliegue Production; los pushes a otras
+   ramas generan URLs Preview. Para desplegar una rama distinta como
+   Production, cambia **Production Branch** en Settings → Git.
+6. Verifica la URL de Preview o Production. `https://<dominio>/api/salud`
+   debe responder `{"estado":"ok"}`. Luego prueba el análisis con Gemini.
+
+Vercel Functions acepta cuerpos de hasta 4.5 MB por defecto; por eso
+`vercel.json` configura el límite de la app en 4 MB y la ejecución local
+mantiene 8 MB. Para subir imágenes mayores se necesitaría comprimirlas en el
+navegador o usar almacenamiento externo.
 
 ---
 

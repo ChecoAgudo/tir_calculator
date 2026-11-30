@@ -11,16 +11,29 @@ Rutas:
                              devuelve la solución paso a paso + datos de gráficos
   GET  /api/salud         -> healthcheck simple para plataformas de deploy
 """
-from flask import Flask, request, jsonify, render_template
+import os
+
+from flask import Flask, request, jsonify, render_template, send_from_directory
 from flask_cors import CORS
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from config import Config
 import gemini_service
 import solver
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder=None)
 app.config.from_object(Config)
+app.config["MAX_CONTENT_LENGTH"] = int(
+    os.getenv("MAX_CONTENT_LENGTH", str(8 * 1024 * 1024))
+)
 CORS(app)
+
+
+@app.get("/static/<path:filename>")
+def static_assets(filename):
+    return send_from_directory(
+        os.path.join(app.root_path, "public", "static"), filename
+    )
 
 
 @app.get("/")
@@ -65,6 +78,11 @@ def analizar():
         )
         return jsonify(datos)
 
+    except RequestEntityTooLarge:
+        limite_mb = app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024)
+        return jsonify({
+            "error": f"La solicitud supera el límite de {limite_mb} MB."
+        }), 413
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 422
     except Exception as exc:  # salvaguarda final
@@ -180,6 +198,11 @@ def resolver():
             },
         })
 
+    except RequestEntityTooLarge:
+        limite_mb = app.config["MAX_CONTENT_LENGTH"] // (1024 * 1024)
+        return jsonify({
+            "error": f"La solicitud supera el límite de {limite_mb} MB."
+        }), 413
     except Exception as exc:
         return jsonify({"error": f"No se pudo resolver el problema: {exc}"}), 500
 
