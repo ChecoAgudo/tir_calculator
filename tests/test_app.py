@@ -1,5 +1,8 @@
+from io import BytesIO
 import unittest
+from unittest.mock import patch
 
+import groq_service
 from app import app
 
 
@@ -14,6 +17,8 @@ class ResolverApiTests(unittest.TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertIn(b'id="btn-quitar-periodo"', respuesta.data)
         self.assertIn(b'id="unidad-periodo"', respuesta.data)
+        self.assertIn(b'data-tab="avanzadas"', respuesta.data)
+        self.assertIn(b'id="selector-tema"', respuesta.data)
         self.assertNotIn(b"chart.umd.js", respuesta.data)
 
     def test_resuelve_tir_y_muestra_calculo_van_a_tmar(self):
@@ -73,9 +78,95 @@ class ResolverApiTests(unittest.TestCase):
         self.assertEqual(respuesta_tmar.status_code, 400)
         self.assertIn("mayor que -100%", respuesta_tmar.get_json()["error"])
 
-    def test_no_expone_la_ruta_de_analisis_por_ia(self):
-        respuesta = self.client.post("/api/analizar", json={"texto": "ejercicio"})
-        self.assertEqual(respuesta.status_code, 404)
+    @patch("app.groq_service.analizar_problema")
+    def test_analiza_enunciado_y_devuelve_flujos_para_revisar(self, analizar):
+        esperado = {
+            "tipo_analisis": "simple",
+            "unidad_periodo": "anios",
+            "tmar": None,
+            "resumen": "Proyecto de dos periodos.",
+            "proyectos": [{"nombre": "Proyecto A", "flujos": [-1000, 1200]}],
+        }
+        analizar.return_value = esperado
+
+        respuesta = self.client.post(
+            "/api/analizar",
+            data={"texto": "Inversión de 1000 y retorno de 1200 en un año."},
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.get_json(), esperado)
+        analizar.assert_called_once_with(
+            texto="Inversión de 1000 y retorno de 1200 en un año.",
+            imagen_bytes=None,
+            mime_type=None,
+        )
+
+    @patch("app.groq_service.analizar_problema")
+    def test_analiza_imagen_sin_requerir_texto(self, analizar):
+        analizar.return_value = {
+            "tipo_analisis": "simple",
+            "unidad_periodo": "anios",
+            "tmar": None,
+            "resumen": "Problema en imagen.",
+            "proyectos": [{"nombre": "Proyecto A", "flujos": [-1000, 1200]}],
+        }
+
+        respuesta = self.client.post(
+            "/api/analizar",
+            data={"imagen": (BytesIO(b"contenido-falso"), "problema.png", "image/png")},
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        analizar.assert_called_once_with(
+            texto=None,
+            imagen_bytes=b"contenido-falso",
+            mime_type="image/png",
+        )
+
+    def test_rechaza_imagen_de_tipo_no_admitido(self):
+        respuesta = self.client.post(
+            "/api/analizar",
+            data={"imagen": (BytesIO(b"contenido"), "problema.txt", "text/plain")},
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("JPG, PNG", respuesta.get_json()["error"])
+
+    def test_rechaza_solicitud_de_analisis_vacia(self):
+        respuesta = self.client.post("/api/analizar", data={})
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("enunciado", respuesta.get_json()["error"])
+
+    @patch(
+        "app.groq_service.analizar_problema",
+        side_effect=groq_service.GroqServiceError("Configura GROQ_API_KEY."),
+    )
+    def test_expone_error_claro_si_falla_el_analisis(self, analizar):
+        respuesta = self.client.post(
+            "/api/analizar",
+            json={"texto": "Inversión inicial y flujos."},
+        )
+
+        self.assertEqual(respuesta.status_code, 502)
+        self.assertEqual(respuesta.get_json()["error"], "Configura GROQ_API_KEY.")
+        analizar.assert_called_once()
+
+    def test_rechaza_imagen_mayor_al_limite(self):
+        respuesta = self.client.post(
+            "/api/analizar",
+            data={
+                "imagen": (
+                    BytesIO(b"x" * (4 * 1024 * 1024 + 1)),
+                    "problema.png",
+                    "image/png",
+                )
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 413)
+        self.assertIn("4 MB", respuesta.get_json()["error"])
 
 
 if __name__ == "__main__":

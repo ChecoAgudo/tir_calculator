@@ -14,9 +14,19 @@
     <nav class="navbar__tabs" aria-label="Navegación principal">
       <button class="tab-btn is-active" data-tab="inicio">Inicio</button>
       <button class="tab-btn" data-tab="resolucion">Ingreso de datos</button>
+      <button class="tab-btn" data-tab="avanzadas">Funciones avanzadas</button>
+      <button class="tab-btn" data-tab="ayuda">Guía de ayuda</button>
       <button class="tab-btn" data-tab="solucion">Solución</button>
       <button class="tab-btn" data-tab="graficos">Gráficos</button>
     </nav>
+    <div class="theme-control">
+      <label for="selector-tema">Tema</label>
+      <select id="selector-tema" aria-label="Apariencia de la interfaz">
+        <option value="sistema">Sistema</option>
+        <option value="claro">Claro</option>
+        <option value="oscuro">Oscuro</option>
+      </select>
+    </div>
   </header>
 
   <main>
@@ -25,10 +35,9 @@
         <div class="hero__text">
           <h1>Calculadora de<br>Tasa Interna de Retorno</h1>
           <p>
-            Ingresa manualmente los flujos de caja de tu ejercicio y obtén
-            la TIR, el VAN y el desarrollo de los cálculos paso a paso.
-            Todo se resuelve en este proyecto, sin servicios de inteligencia
-            artificial ni claves de API.
+            Resuelve con flujos ingresados manualmente o usa Groq para leer
+            un enunciado o una imagen. La IA solo organiza los datos; Python
+            calcula la TIR, el VAN y los gráficos.
           </p>
           <button class="btn btn--primary" id="btn-comenzar">Comenzar a resolver</button>
         </div>
@@ -56,12 +65,12 @@
 
       <div class="info-cards">
         <article class="info-card">
-          <h3>1. Ingresa tus datos</h3>
-          <p>Ingresa tablas de flujos, repite beneficios en rangos y agrega alternativas sin límite fijo.</p>
+          <h3>1. Elige cómo ingresar</h3>
+          <p>Usa la entrada manual o solicita a Groq que extraiga los flujos desde texto o una imagen.</p>
         </article>
         <article class="info-card">
           <h3>2. Cálculo local</h3>
-          <p>El motor matemático calcula VAN y TIR sin enviar tus datos a servicios externos.</p>
+          <p>La TIR y el VAN se calculan con Python; la IA no decide ni calcula los resultados financieros.</p>
         </article>
         <article class="info-card">
           <h3>3. Revisa el desarrollo</h3>
@@ -108,6 +117,7 @@
       </div>
 
       <div id="proyectos-entrada" class="project-list"></div>
+      <p id="datos-ia-importados" class="success-msg" role="status" hidden></p>
       <p id="periodos-resumen" class="period-summary"></p>
       <div class="entry-actions">
         <button class="btn btn--ghost" id="btn-agregar-periodo" type="button">Agregar periodo</button>
@@ -118,6 +128,79 @@
 
       <button class="btn btn--primary btn--wide" id="btn-resolver" type="button">Resolver ejercicio</button>
       <p id="analizar-error" class="error-msg" hidden></p>
+    </section>
+
+    <section id="tab-avanzadas" class="tab-panel">
+      <h2>Funciones avanzadas</h2>
+      <p class="section-subtitle">
+        Escribe el enunciado, adjunta una foto o combina ambos. Groq propone los flujos;
+        después podrás revisarlos y corregirlos en la entrada manual antes de calcular.
+        El texto o la imagen se envían a Groq; esta función requiere configurar
+        <code>GROQ_API_KEY</code> en el servidor. La entrada manual no necesita esa clave.
+      </p>
+      <div class="advanced-grid">
+        <div class="card advanced-input">
+          <label for="input-texto-avanzado">Enunciado del problema</label>
+          <textarea id="input-texto-avanzado" rows="9"
+            placeholder="Ej. Se invierten 1000 hoy y se reciben 600 al final de cada uno de los próximos dos años."></textarea>
+        </div>
+        <div class="card advanced-input">
+          <label for="input-imagen-avanzada">Imagen o fotografía</label>
+          <input id="input-imagen-avanzada" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <p class="hint">Formatos JPG, PNG, WEBP o GIF. Tamaño máximo: 4 MB.</p>
+          <img id="preview-imagen-avanzada" class="image-preview" alt="Vista previa del problema" hidden>
+        </div>
+      </div>
+      <button class="btn btn--primary btn--wide" id="btn-analizar-avanzado" type="button">
+        Analizar con Groq
+      </button>
+      <p id="error-avanzado" class="error-msg" role="alert" hidden></p>
+      <p id="estado-avanzado" class="success-msg" role="status" hidden></p>
+      <p class="entry-note">
+        <strong>Importante:</strong> Groq puede interpretar mal un número. La aplicación no
+        calculará hasta que revises los flujos en «Ingreso de datos» y pulses «Resolver ejercicio».
+      </p>
+    </section>
+
+    <section id="tab-ayuda" class="tab-panel">
+      <h2>Guía paso a paso</h2>
+      <p class="section-subtitle">Cómo traducir un ejercicio de VAN/TIR a flujos de caja correctos.</p>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <h3>1. Define la unidad y duración</h3>
+          <p>Identifica si cada periodo representa un año, un mes u otro intervalo. Un flujo mensual de tres años tiene periodo 0 y luego los meses 1 a 36.</p>
+        </article>
+        <article class="guide-card">
+          <h3>2. Registra el periodo 0</h3>
+          <p>La inversión inicial se escribe como salida, es decir, con signo negativo. El asistente manual acepta el costo positivo y lo convierte automáticamente.</p>
+        </article>
+        <article class="guide-card">
+          <h3>3. Ingresa cada flujo neto</h3>
+          <p>En cada periodo suma ingresos y resta costos. Ingresos son positivos; costos y gastos son negativos. Si un periodo no tiene flujo, escribe cero.</p>
+        </article>
+        <article class="guide-card">
+          <h3>4. Incluye la venta o salvamento</h3>
+          <p>Suma el valor de venta al flujo regular del último periodo. No agregues otro periodo solo para colocar el salvamento ni lo registres dos veces.</p>
+        </article>
+        <article class="guide-card">
+          <h3>5. Compara alternativas, si corresponde</h3>
+          <p>Selecciona análisis incremental, agrega un proyecto por alternativa y conserva la misma unidad y duración. La TMAR es obligatoria para comparar.</p>
+        </article>
+        <article class="guide-card">
+          <h3>6. Revisa la TMAR</h3>
+          <p>Escribe porcentajes como 13 para representar 13 %. Con periodos en meses, ingresa la TMAR anual; la aplicación la convierte a su equivalente mensual.</p>
+        </article>
+        <article class="guide-card guide-card--example">
+          <h3>Ejemplo de entrada manual</h3>
+          <p>Inversión de 1000, ingresos de 600 al final de los años 1 y 2:</p>
+          <p><code>Periodo: 0, 1, 2</code><br><code>Flujo: -1000, 600, 600</code></p>
+          <p>En «Ingreso de datos», usa el asistente de inversión para el periodo 0 y escribe los otros dos flujos en la tabla.</p>
+        </article>
+        <article class="guide-card guide-card--example">
+          <h3>Usar las funciones avanzadas</h3>
+          <p>Describe el problema o adjunta una imagen legible. Verifica los montos extraídos en la tabla manual, corrige lo necesario y recién entonces resuelve.</p>
+        </article>
+      </div>
     </section>
 
     <section id="tab-solucion" class="tab-panel">

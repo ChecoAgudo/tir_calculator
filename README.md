@@ -1,8 +1,9 @@
 # TIR+ — Calculadora de Tasa Interna de Retorno
 
-Aplicación académica para resolver ejercicios de VAN y TIR ingresando
-manualmente flujos de caja por periodo. El cálculo se ejecuta localmente en
-Python y no requiere una API, una clave de IA ni el envío de datos a un modelo.
+Aplicación académica para resolver ejercicios de VAN y TIR. Permite ingresar
+los flujos manualmente o pedir a Groq que los extraiga de un enunciado escrito
+y/o una imagen. Groq solo organiza los datos: el cálculo final de VAN, TIR y la
+comparación incremental siempre se realiza con Python.
 
 ## Funcionalidades
 
@@ -11,6 +12,11 @@ Python y no requiere una API, una clave de IA ni el envío de datos a un modelo.
 - Cálculo del VAN a una TMAR opcional y evaluación de conveniencia.
 - Comparación incremental de dos o más alternativas con una TMAR.
 - Gráficos de los flujos y de la curva VAN/tasa.
+- Análisis avanzado de texto e imágenes con Groq, con revisión y edición de
+  los flujos antes de resolver.
+- Guía paso a paso para ingresar inversiones, ingresos, costos, salvamento,
+  periodos y TMAR.
+- Preferencia de tema claro, oscuro o según el sistema.
 - Periodos y alternativas añadibles desde la interfaz, sin un máximo fijo de proyectos.
 - Asistentes para registrar una inversión, repetir ingresos/costos en un rango de periodos
   y sumar un valor de salvamento o venta al periodo final.
@@ -28,18 +34,18 @@ se muestra como tasa efectiva anual equivalente y la TMAR ingresada como anual
 se convierte a su equivalente mensual. Si solo se conoce una TMAR por periodo,
 selecciona «Otra / no especificada» para ingresarla directamente.
 
-La aplicación no interpreta enunciados, imágenes ni fórmulas simbólicas: esos
-datos deben traducirse a flujos numéricos. Para inversiones, beneficios uniformes
-y salvamento se pueden usar los asistentes, sin sumar esos conceptos fuera de la
-aplicación. Si el enunciado requiere cálculos financieros previos no implementados
-(por ejemplo, determinar el importe de una cuota o de impuestos), se debe calcular
-ese importe o ingresarlo como un flujo de periodo; el motor resuelve VAN/TIR y la
-comparación incremental localmente.
+La entrada manual funciona sin una clave de IA. La función avanzada envía el
+texto y/o la imagen a Groq para proponer flujos; revisa esos valores antes de
+resolver. Para cálculos financieros previos que no aparecen como flujos
+(por ejemplo, determinar una cuota o impuestos), calcula ese importe e ingrésalo
+en el periodo correspondiente.
 
 ## Requisitos
 
 - Python 3.11 o superior.
-- No se necesita conexión a internet para ejecutar la aplicación ni ver los gráficos.
+- Una clave de Groq solo si se utilizarán las funciones avanzadas.
+- Conexión a internet para consultar Groq. La entrada manual y los gráficos
+  dibujados en el navegador funcionan sin ese servicio.
 
 ## Instalación y ejecución
 
@@ -49,6 +55,7 @@ comparación incremental localmente.
 python -m venv venv
 venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
 python app.py
 ```
 
@@ -58,10 +65,22 @@ python app.py
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
 python app.py
 ```
 
 Abre <http://localhost:5000> para usar la aplicación.
+
+Edita `.env` y añade tu clave real de Groq:
+
+```text
+GROQ_API_KEY=tu_clave_de_groq
+GROQ_MODEL=qwen/qwen3.8-27b
+```
+
+No subas `.env` a GitHub. Si no configuras la clave, la resolución manual
+seguirá funcionando; la pestaña avanzada mostrará un error claro al intentar
+consultar Groq.
 
 ## Uso
 
@@ -82,6 +101,12 @@ Abre <http://localhost:5000> para usar la aplicación.
    anual y se convierte automáticamente a mensual.
 7. Pulsa «Resolver ejercicio» para consultar los pasos, el resultado y los
    gráficos.
+
+Para usar «Funciones avanzadas», escribe el problema, adjunta una imagen legible
+o usa ambas entradas y pulsa «Analizar con Groq». Revisa los flujos que se
+copian a «Ingreso de datos», corrige cualquier lectura y luego pulsa
+«Resolver ejercicio». Groq no calcula la TIR. La pestaña «Guía de ayuda»
+explica con ejemplos cómo representar los flujos.
 
 ## Ejemplo
 
@@ -147,8 +172,10 @@ archivos de `static/`.
    raíz del repositorio.
 4. Deja que Vercel use `vercel.json`; no establezcas un Output Directory ni
    reemplaces la configuración de builds/rutas del proyecto.
-5. Comprueba que el framework sea **Other** si Vercel solicita elegir uno.
-   No agregues variables de entorno: la aplicación no las necesita.
+5. Si Vercel solicita un framework, selecciona **Other** para mantener los
+   builds y las rutas de `vercel.json`. Agrega `GROQ_API_KEY` y `GROQ_MODEL` en
+   **Settings → Environment Variables**. Mantén la clave como secreto; no la
+   incluyas en Git.
 6. Pulsa **Deploy**. Cuando termine, abre la URL que Vercel asigna y prueba
    también `/api/salud`.
 

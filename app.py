@@ -3,10 +3,13 @@
 from math import isfinite
 
 from flask import Flask, jsonify, render_template, request
+from werkzeug.exceptions import RequestEntityTooLarge
 
+import groq_service
 import solver
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
 
 @app.get("/")
@@ -17,6 +20,51 @@ def index():
 @app.get("/api/salud")
 def salud():
     return jsonify({"estado": "ok"})
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def request_too_large(error):
+    app.logger.warning("Rejected oversized request: %s", error)
+    return jsonify({"error": "La solicitud supera el límite de 4 MB."}), 413
+
+
+@app.post("/api/analizar")
+def analizar():
+    texto = ""
+    imagen_bytes = None
+    mime_type = None
+
+    if request.mimetype in {"multipart/form-data", "application/x-www-form-urlencoded"}:
+        texto = (request.form.get("texto") or "").strip()
+        archivo = request.files.get("imagen")
+        if archivo and archivo.filename:
+            mime_type = archivo.mimetype
+            if mime_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
+                return jsonify({"error": "Sube una imagen JPG, PNG, WEBP o GIF."}), 400
+            imagen_bytes = archivo.read()
+            if not imagen_bytes:
+                return jsonify({"error": "El archivo de imagen está vacío."}), 400
+    elif request.is_json:
+        cuerpo = request.get_json(silent=True) or {}
+        texto = str(cuerpo.get("texto") or "").strip()
+    else:
+        return jsonify({"error": "Envía el enunciado como texto o adjunta una imagen."}), 400
+
+    if not texto and not imagen_bytes:
+        return jsonify({"error": "Escribe un enunciado o adjunta una imagen."}), 400
+    if len(texto) > 20000:
+        return jsonify({"error": "El texto no puede superar los 20 000 caracteres."}), 400
+
+    try:
+        resultado = groq_service.analizar_problema(
+            texto=texto or None,
+            imagen_bytes=imagen_bytes,
+            mime_type=mime_type,
+        )
+    except groq_service.GroqServiceError as exc:
+        return jsonify({"error": str(exc)}), 502
+
+    return jsonify(resultado)
 
 
 def _validar_datos(cuerpo):

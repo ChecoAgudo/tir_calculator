@@ -19,6 +19,28 @@ const btnResolver = document.getElementById("btn-resolver");
 const errorEntrada = document.getElementById("analizar-error");
 const contenedorDatos = document.getElementById("datos-extraidos");
 const contenedorSolucion = document.getElementById("solucion-detallada");
+const selectorTema = document.getElementById("selector-tema");
+const preferenciaSistema = window.matchMedia("(prefers-color-scheme: dark)");
+const CLAVE_TEMA = "tir-calculator-theme";
+
+function aplicarTema(preferencia, guardar = true) {
+  const tema = preferencia === "sistema"
+    ? (preferenciaSistema.matches ? "oscuro" : "claro")
+    : preferencia;
+  document.documentElement.dataset.theme = tema;
+  selectorTema.value = preferencia;
+  if (guardar) localStorage.setItem(CLAVE_TEMA, preferencia);
+  if (ultimoResultado && document.getElementById("tab-graficos").classList.contains("is-active")) {
+    renderGraficos(ultimoResultado);
+  }
+}
+
+const temaGuardado = localStorage.getItem(CLAVE_TEMA);
+aplicarTema(["sistema", "claro", "oscuro"].includes(temaGuardado) ? temaGuardado : "sistema", false);
+selectorTema.addEventListener("change", () => aplicarTema(selectorTema.value));
+preferenciaSistema.addEventListener("change", () => {
+  if (selectorTema.value === "sistema") aplicarTema("sistema", false);
+});
 
 function nuevoProyecto(nombre, cantidadPeriodos) {
   return {
@@ -194,6 +216,135 @@ unidadPeriodo.addEventListener("change", actualizarAyudaTmar);
 btnAgregarProyecto.addEventListener("click", () => {
   proyectos.push(nuevoProyecto(`Proyecto ${proyectos.length + 1}`, proyectos[0].flujos.length));
   renderProyectos();
+});
+
+const textoAvanzado = document.getElementById("input-texto-avanzado");
+const imagenAvanzada = document.getElementById("input-imagen-avanzada");
+const vistaPreviaAvanzada = document.getElementById("preview-imagen-avanzada");
+const btnAnalizarAvanzado = document.getElementById("btn-analizar-avanzado");
+const errorAvanzado = document.getElementById("error-avanzado");
+const estadoAvanzado = document.getElementById("estado-avanzado");
+const datosIaImportados = document.getElementById("datos-ia-importados");
+const LIMITE_IMAGEN_BYTES = 4 * 1024 * 1024;
+let urlVistaPrevia = null;
+
+imagenAvanzada.addEventListener("change", () => {
+  errorAvanzado.hidden = true;
+  const archivo = imagenAvanzada.files[0];
+  if (urlVistaPrevia) URL.revokeObjectURL(urlVistaPrevia);
+  urlVistaPrevia = null;
+  vistaPreviaAvanzada.hidden = true;
+  vistaPreviaAvanzada.removeAttribute("src");
+  if (!archivo) return;
+
+  const tiposImagen = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  if (!tiposImagen.includes(archivo.type)) {
+    imagenAvanzada.value = "";
+    mostrarError(errorAvanzado, "Elige una imagen JPG, PNG, WEBP o GIF.");
+    return;
+  }
+  if (archivo.size > LIMITE_IMAGEN_BYTES) {
+    imagenAvanzada.value = "";
+    mostrarError(errorAvanzado, "La imagen no puede superar los 4 MB.");
+    return;
+  }
+
+  urlVistaPrevia = URL.createObjectURL(archivo);
+  vistaPreviaAvanzada.src = urlVistaPrevia;
+  vistaPreviaAvanzada.hidden = false;
+});
+
+function cargarFlujosExtraidos(datos) {
+  if (!datos || !Array.isArray(datos.proyectos) || !datos.proyectos.length) {
+    throw new Error("Groq no devolvió proyectos para revisar.");
+  }
+
+  const esIncremental = datos.tipo_analisis === "incremental";
+  if (esIncremental && datos.proyectos.length < 2) {
+    throw new Error("El análisis incremental necesita al menos dos alternativas.");
+  }
+  if (!esIncremental && (datos.tipo_analisis !== "simple" || datos.proyectos.length !== 1)) {
+    throw new Error("La respuesta de Groq tiene un tipo de análisis no válido.");
+  }
+
+  const periodos = Math.max(...datos.proyectos.map(proyecto =>
+    Array.isArray(proyecto.flujos) ? proyecto.flujos.length : 0));
+  if (periodos < 2 || datos.proyectos.some(proyecto =>
+    !Array.isArray(proyecto.flujos) ||
+    proyecto.flujos.length < 2 ||
+    proyecto.flujos.some(monto => typeof monto !== "number" || !Number.isFinite(monto)))) {
+    throw new Error("Revisa los flujos: cada periodo debe tener un monto numérico.");
+  }
+
+  tipoAnalisis.value = esIncremental ? "incremental" : "simple";
+  unidadPeriodo.value = ["anios", "meses", "otro"].includes(datos.unidad_periodo)
+    ? datos.unidad_periodo
+    : "otro";
+  if (datos.tmar !== null && datos.tmar !== undefined) {
+    const tmar = Number(datos.tmar);
+    if (!Number.isFinite(tmar) || tmar <= -1) {
+      throw new Error("La TMAR extraída no es válida; corrígela manualmente.");
+    }
+    inputTmar.value = String(tmar * 100);
+  } else {
+    inputTmar.value = "";
+  }
+  if (esIncremental && !inputTmar.value) {
+    throw new Error("El análisis incremental necesita una TMAR. Agrégala en la entrada manual.");
+  }
+
+  proyectos = datos.proyectos.map((proyecto, indice) => {
+    const proyectoEntrada = nuevoProyecto(
+      String(proyecto.nombre || `Proyecto ${indice + 1}`).slice(0, 60),
+      periodos,
+    );
+    proyectoEntrada.flujos = Array.from({ length: periodos }, (_, periodo) =>
+      periodo < proyecto.flujos.length ? String(proyecto.flujos[periodo]) : "0");
+    return proyectoEntrada;
+  });
+
+  ultimoResultado = null;
+  document.getElementById("graficos-empty").hidden = false;
+  ["chart-flujo", "chart-van"].forEach(id => {
+    const canvas = document.getElementById(id);
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  });
+  renderProyectos();
+  const resumen = String(datos.resumen || "Revisa los flujos extraídos antes de resolver.");
+  datosIaImportados.textContent = `Datos sugeridos por Groq. ${resumen} Verifica y corrige la tabla antes de resolver.`;
+  datosIaImportados.hidden = false;
+  irA("resolucion");
+}
+
+btnAnalizarAvanzado.addEventListener("click", async () => {
+  errorAvanzado.hidden = true;
+  estadoAvanzado.hidden = true;
+  const texto = textoAvanzado.value.trim();
+  const archivo = imagenAvanzada.files[0];
+  if (!texto && !archivo) {
+    mostrarError(errorAvanzado, "Escribe el problema, adjunta una imagen o proporciona ambos.");
+    return;
+  }
+
+  const formulario = new FormData();
+  if (texto) formulario.append("texto", texto);
+  if (archivo) formulario.append("imagen", archivo);
+  btnAnalizarAvanzado.disabled = true;
+  btnAnalizarAvanzado.textContent = "Analizando con Groq...";
+
+  try {
+    const respuesta = await fetch("/api/analizar", { method: "POST", body: formulario });
+    const resultado = await respuesta.json();
+    if (!respuesta.ok) {
+      throw new Error(resultado.error || "No se pudo analizar el problema.");
+    }
+    cargarFlujosExtraidos(resultado);
+  } catch (error) {
+    mostrarError(errorAvanzado, error.message || "No se pudo completar el análisis.");
+  } finally {
+    btnAnalizarAvanzado.disabled = false;
+    btnAnalizarAvanzado.textContent = "Analizar con Groq";
+  }
 });
 
 listaProyectos.addEventListener("input", evento => {
@@ -470,11 +621,12 @@ function prepararCanvas(canvas) {
   canvas.width = Math.round(rectangulo.width * escala);
   canvas.height = Math.round(alto * escala);
   const contexto = canvas.getContext("2d");
+  const estilos = getComputedStyle(document.documentElement);
   contexto.setTransform(escala, 0, 0, escala, 0, 0);
   contexto.clearRect(0, 0, rectangulo.width, alto);
   contexto.font = "12px system-ui, sans-serif";
-  contexto.fillStyle = "#4C5A70";
-  contexto.strokeStyle = "#DCE4F0";
+  contexto.fillStyle = estilos.getPropertyValue("--c-ink-soft").trim();
+  contexto.strokeStyle = estilos.getPropertyValue("--c-border").trim();
   return { contexto, ancho: rectangulo.width, alto };
 }
 
@@ -589,7 +741,8 @@ function dibujarCurvas(canvas, series) {
     contexto.stroke();
   });
 
-  contexto.fillStyle = "#4C5A70";
+  contexto.fillStyle = getComputedStyle(document.documentElement)
+    .getPropertyValue("--c-ink-soft").trim();
   contexto.textAlign = "center";
   contexto.textBaseline = "top";
   const tasas = series[0].datos;
@@ -615,7 +768,8 @@ function dibujarLeyenda(contexto, elementos, ancho, columnas) {
     const y = 12 + fila * 16;
     contexto.fillStyle = elemento.color;
     contexto.fillRect(x, y - 5, 10, 10);
-    contexto.fillStyle = "#4C5A70";
+    contexto.fillStyle = getComputedStyle(document.documentElement)
+      .getPropertyValue("--c-ink-soft").trim();
     const nombre = elemento.nombre.length > 18
       ? `${elemento.nombre.slice(0, 16)}…`
       : elemento.nombre;
