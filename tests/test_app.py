@@ -25,6 +25,12 @@ class ResolverApiTests(unittest.TestCase):
         self.assertIn(b'id="placeholder-imagen-avanzada"', respuesta.data)
         self.assertNotIn(b"chart.umd.js", respuesta.data)
 
+    def test_endpoint_de_salud_confirma_que_la_app_esta_disponible(self):
+        respuesta = self.client.get("/api/salud")
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.get_json(), {"estado": "ok"})
+
     def test_resuelve_tir_y_muestra_calculo_van_a_tmar(self):
         respuesta = self.client.post("/api/resolver", json={
             "tipo_analisis": "simple",

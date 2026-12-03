@@ -45,7 +45,7 @@ en el periodo correspondiente.
 
 ## Requisitos
 
-- Python 3.11 o superior.
+- Python 3.11, 3.12 o 3.13.
 - Una clave de Groq solo si se utilizarán las funciones avanzadas.
 - Conexión a internet para consultar Groq. La entrada manual y los gráficos
   dibujados en el navegador funcionan sin ese servicio.
@@ -54,25 +54,46 @@ en el periodo correspondiente.
 
 ### Windows (PowerShell)
 
+Instala Python 3.11, 3.12 o 3.13 desde <https://www.python.org/downloads/> y
+abre PowerShell en la carpeta del proyecto. Si aún no tienes el código, clona
+el repositorio y entra a su carpeta:
+
 ```powershell
-python -m venv venv
-venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-python app.py
+git clone https://github.com/ChecoAgudo/tir_calculator.git
+cd tir_calculator
 ```
+
+Después crea el entorno virtual e instala las dependencias:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+.\.venv\Scripts\python.exe app.py
+```
+
+Si tienes Python 3.11 o 3.12 en lugar de 3.13, cambia `py -3.13` por
+`py -3.11` o `py -3.12`. No es necesario activar el entorno virtual: los
+comandos usan directamente su intérprete y así evitan problemas con la
+política de ejecución de PowerShell. Deja esa ventana abierta mientras uses
+la aplicación; para detenerla pulsa `Ctrl+C`.
 
 ### macOS / Linux
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 cp .env.example .env
 python app.py
 ```
 
-Abre <http://localhost:5000> para usar la aplicación.
+Abre <http://localhost:5000> para usar la aplicación. Para comprobar que está
+funcionando, abre <http://localhost:5000/api/salud>; debe responder
+`{"estado":"ok"}`. Si el puerto 5000 está ocupado, detén la otra aplicación
+que lo utiliza y vuelve a iniciar esta.
 
 Edita `.env` y añade tu clave real de Groq:
 
@@ -156,6 +177,14 @@ caché del navegador.
 
 ## Pruebas
 
+En Windows (PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+En macOS / Linux, con el entorno virtual activado:
+
 ```bash
 python -m unittest discover -s tests
 ```
@@ -164,8 +193,9 @@ python -m unittest discover -s tests
 
 La entrada manual funciona sin variables de entorno. Para usar las funciones
 avanzadas configura `GROQ_API_KEY` y, opcionalmente, `GROQ_MODEL` en el entorno
-del despliegue. El archivo `.python-version` fija Python 3.12 para mantener
-compatibilidad con NumPy 1.26.4.
+del despliegue. El archivo `.python-version` fija Python 3.12 para los
+despliegues; la versión de NumPy de `requirements.txt` también permite instalar
+el proyecto con Python 3.13 en desarrollo local.
 
 ### Render — opción recomendada para un despliegue gratuito
 
