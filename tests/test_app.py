@@ -23,6 +23,10 @@ class ResolverApiTests(unittest.TestCase):
         self.assertIn(b'hero-cashflows.webp', respuesta.data)
         self.assertIn(b'favicon.svg', respuesta.data)
         self.assertIn(b'id="placeholder-imagen-avanzada"', respuesta.data)
+        self.assertIn("Registra un incremento o gradiente".encode(), respuesta.data)
+        with self.client.get("/static/js/app.js") as script:
+            self.assertEqual(script.status_code, 200)
+            self.assertIn(b"data-apply-gradient", script.get_data())
         self.assertNotIn(b"chart.umd.js", respuesta.data)
 
     def test_endpoint_de_salud_confirma_que_la_app_esta_disponible(self):
@@ -46,6 +50,22 @@ class ResolverApiTests(unittest.TestCase):
         self.assertAlmostEqual(resultado["tir"][0], 0.20710678, places=6)
         self.assertAlmostEqual(resultado["van_a_tmar"], 115.70, places=2)
         self.assertTrue(any("VAN(10.00 %)" in paso["contenido"] for paso in resultado["pasos"]))
+
+    def test_resuelve_ejercicio_del_libro_con_gradiente_y_salvamento(self):
+        respuesta = self.client.post("/api/resolver", json={
+            "tipo_analisis": "simple",
+            "tmar": 0.08,
+            "proyectos": [{
+                "nombre": "Negocio con gradiente",
+                "flujos": [-35000, 7800, 8400, 9000, 9600, 16200],
+            }],
+        })
+
+        self.assertEqual(respuesta.status_code, 200)
+        resultado = respuesta.get_json()
+        self.assertAlmostEqual(resultado["tir"][0], 0.12369684, places=6)
+        self.assertAlmostEqual(resultado["van_a_tmar"], 4650.09, places=2)
+        self.assertIn("es conveniente", resultado["respuesta_final"])
 
     def test_compara_alternativas_incrementales(self):
         respuesta = self.client.post("/api/resolver", json={

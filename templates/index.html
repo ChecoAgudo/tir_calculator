@@ -101,8 +101,8 @@
     <section id="tab-resolucion" class="tab-panel">
       <h2>Ingreso de datos</h2>
       <p class="section-subtitle">
-        Puedes escribir los flujos directamente o usar los asistentes para inversión, flujos repetidos
-        y salvamento. Todos los periodos son regulares: meses o años, según el ejercicio.
+        Puedes escribir los flujos directamente o usar los asistentes para inversión, flujos repetidos,
+        gradientes y salvamento. Todos los periodos son regulares: meses o años, según el ejercicio.
       </p>
 
       <div class="analysis-controls">
@@ -130,9 +130,9 @@
       <div class="entry-note" role="note">
         <strong>Cómo leer el enunciado:</strong> el periodo 0 es la inversión y se ingresa negativa.
         Los periodos siguientes son cobros (positivos) o costos (negativos). Los asistentes permiten
-        repetir un monto en varios periodos y sumar el salvamento al último periodo. La tabla muestra
-        el flujo total que se usará para calcular. Si una alternativa no tiene flujo en un periodo,
-        ingresa 0; no dejes celdas vacías.
+        repetir un monto, crear un gradiente aritmético opcional y sumar el salvamento al último
+        periodo. La tabla muestra el flujo total que se usará para calcular. Si una alternativa no
+        tiene flujo en un periodo, ingresa 0; no dejes celdas vacías.
       </div>
 
       <div id="proyectos-entrada" class="project-list"></div>
@@ -214,16 +214,26 @@
           <p>En cada periodo suma ingresos y resta costos. Ingresos son positivos; costos y gastos son negativos. Si un periodo no tiene flujo, escribe cero.</p>
         </article>
         <article class="guide-card">
-          <h3>4. Incluye la venta o salvamento</h3>
+          <h3>4. Registra un incremento o gradiente</h3>
+          <p>Si el ingreso cambia en una cantidad fija por periodo, abre los asistentes y usa «Ingreso con gradiente aritmético». Indica A (flujo del periodo 1), G (incremento o decremento) y N (último periodo). Se generan A, A + G, A + 2G…; G puede ser negativo. Es opcional: úsalo solo si el enunciado incluye ese cambio y asegúrate de que la unidad del periodo coincida con la del incremento.</p>
+        </article>
+        <article class="guide-card">
+          <h3>5. Incluye la venta o salvamento</h3>
           <p>Suma el valor de venta al flujo regular del último periodo. No agregues otro periodo solo para colocar el salvamento ni lo registres dos veces.</p>
         </article>
         <article class="guide-card">
-          <h3>5. Compara alternativas, si corresponde</h3>
+          <h3>6. Compara alternativas, si corresponde</h3>
           <p>Selecciona análisis incremental, agrega un proyecto por alternativa y conserva la misma unidad y duración. La TMAR es obligatoria para comparar.</p>
         </article>
         <article class="guide-card">
-          <h3>6. Revisa la TMAR</h3>
+          <h3>7. Revisa la TMAR</h3>
           <p>Escribe porcentajes como 13 para representar 13 %. Con periodos en meses, ingresa la TMAR anual; la aplicación la convierte a su equivalente mensual.</p>
+        </article>
+        <article class="guide-card guide-card--example">
+          <h3>Ejemplo de gradiente aritmético</h3>
+          <p>Inversión de 35 000, ingreso inicial anual de 7 800, incremento de 600 por año durante 5 años y salvamento de 6 000:</p>
+          <p><code>Periodo: 0, 1, 2, 3, 4, 5</code><br><code>Flujo: -35000, 7800, 8400, 9000, 9600, 16200</code></p>
+          <p>El periodo 5 es 10 200 + 6 000 de salvamento. Con TMAR de 8 %, la TIR es aproximadamente 12,37 % y el VAN es $4 650,09.</p>
         </article>
         <article class="guide-card guide-card--example">
           <h3>Ejemplo de entrada manual</h3>

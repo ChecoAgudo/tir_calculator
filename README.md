@@ -22,7 +22,8 @@ comparación incremental siempre se realiza con Python.
 - Banner WebP en la portada que ilustra la inversión inicial y los flujos futuros.
 - Periodos y alternativas añadibles desde la interfaz, sin un máximo fijo de proyectos.
 - Asistentes para registrar una inversión, repetir ingresos/costos en un rango de periodos
-  y sumar un valor de salvamento o venta al periodo final.
+  y sumar un valor de salvamento o venta al periodo final, además de generar flujos con un
+  gradiente aritmético opcional.
 - Gráficos dibujados en el navegador, sin CDN ni conexión a internet durante el uso.
 
 El periodo 0 suele ser una inversión negativa. Los ingresos se ingresan positivos
@@ -32,6 +33,11 @@ en un periodo. El asistente de salvamento suma el valor ingresado al último per
 La tabla siempre muestra el flujo final que usará el motor. También se puede editar
 cualquier celda directamente. Las tasas se interpretan en la unidad de los periodos
 (por ejemplo, periodos mensuales producen una TIR mensual).
+El asistente de gradiente aritmético es opcional: genera los flujos desde el periodo 1
+con la fórmula `A + (t - 1) × G` hasta el periodo indicado. `A` es el flujo del primer
+periodo y `G` el cambio fijo por periodo; un valor negativo representa una disminución.
+La unidad de los periodos debe coincidir con la del gradiente. El salvamento se aplica
+por separado al último periodo.
 El selector permite indicar años o meses: al trabajar con meses, la TIR también
 se muestra como tasa efectiva anual equivalente y la TMAR ingresada como anual
 se convierte a su equivalente mensual. Si solo se conoce una TMAR por periodo,
@@ -115,15 +121,19 @@ consultar Groq.
 3. Para un beneficio o costo repetido, especifica los periodos inicial y final
    y el monto por periodo. Usa «Reemplazar» para llenar el rango o «Sumar» cuando
    deseas combinarlo con un flujo ya ingresado.
-4. Si hay salvamento o venta, escribe su valor en el asistente correspondiente.
+4. Si los flujos cambian en una cantidad fija, usa «Ingreso con gradiente aritmético»:
+   escribe el flujo del periodo 1 (`A`), el incremento o decremento por periodo (`G`)
+   y el último periodo (`N`). El asistente genera `A`, `A + G`, `A + 2G`…; úsalo
+   únicamente cuando el ejercicio incluya un gradiente.
+5. Si hay salvamento o venta, escribe su valor en el asistente correspondiente.
    Se suma al flujo del último periodo; no lo vuelvas a incluir en la tabla.
-5. Ingresa directamente en la tabla los flujos que varían entre periodos. Usa
+6. Ingresa directamente en la tabla los flujos que varían entre periodos. Usa
    «Agregar periodo» o «Quitar último periodo» para ajustar la duración. Todas
    las alternativas mantienen el mismo número de periodos.
-6. Introduce la TMAR como porcentaje (por ejemplo, `13` para 13%). Es obligatoria
+7. Introduce la TMAR como porcentaje (por ejemplo, `13` para 13%). Es obligatoria
    para el análisis incremental. Con periodos en meses se interpreta como tasa
    anual y se convierte automáticamente a mensual.
-7. Pulsa «Resolver ejercicio» para consultar los pasos, el resultado y los
+8. Pulsa «Resolver ejercicio» para consultar los pasos, el resultado y los
    gráficos.
 
 Para usar «Funciones avanzadas», escribe el problema, adjunta una imagen legible
@@ -138,6 +148,12 @@ Para una inversión de 1000, un beneficio de 1000 en el periodo 1 y otro de 250
 en el periodo 2, aplica una inversión inicial de `1000` y registra los flujos
 restantes en la tabla. La solución es aproximadamente `20.71 %` por periodo.
 Si la TMAR es 10 %, el VAN a esa TMAR permite evaluar la conveniencia.
+
+Para una inversión de 35 000, un ingreso anual inicial de 7 800, incremento
+de 600 por año durante 5 años y salvamento de 6 000, el asistente produce los
+flujos `-35000, 7800, 8400, 9000, 9600, 16200`. El último flujo suma el ingreso
+del año 5 (`7800 + 4 × 600`) y el salvamento. Con una TMAR de 8 %, la TIR es
+aproximadamente `12.37 %` y el VAN es `$4,650.09`.
 
 ## Identidad visual e iconos
 

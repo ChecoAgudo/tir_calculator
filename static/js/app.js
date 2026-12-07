@@ -77,6 +77,10 @@ function nuevoProyecto(nombre, cantidadPeriodos) {
     periodoHasta: "1",
     montoRepetido: "",
     modoRango: "reemplazar",
+    gradienteBase: "",
+    gradiente: "",
+    periodoGradienteHasta: "",
+    modoGradiente: "reemplazar",
   };
 }
 
@@ -158,6 +162,26 @@ function renderProyectos() {
               </label>
             </div>
             <button class="btn btn--ghost" type="button" data-apply-range="${indice}">${svgIcono("repeat")}Aplicar monto al rango</button>
+          </section>
+
+          <section class="assistant-card">
+            <h4>Ingreso con gradiente aritmético</h4>
+            <p>Genera A, A + G, A + 2G… desde el periodo 1. Es opcional; usa G negativo para una disminución.</p>
+            <div class="assistant-fields">
+              <label>Flujo del periodo 1 (A)<input type="number" step="any" data-gradient-base="${indice}"
+                value="${escaparHtml(proyecto.gradienteBase)}" placeholder="Ej. 7800"></label>
+              <label>Incremento por periodo (G)<input type="number" step="any" data-gradient="${indice}"
+                value="${escaparHtml(proyecto.gradiente)}" placeholder="Ej. 600"></label>
+              <label>Hasta el periodo (N)<input type="number" min="1" step="1" data-gradient-end="${indice}"
+                value="${escaparHtml(proyecto.periodoGradienteHasta)}" placeholder="Ej. 5"></label>
+              <label>Cómo aplicar
+                <select data-gradient-mode="${indice}">
+                  <option value="reemplazar" ${proyecto.modoGradiente === "reemplazar" ? "selected" : ""}>Reemplazar flujo base</option>
+                  <option value="sumar" ${proyecto.modoGradiente === "sumar" ? "selected" : ""}>Sumar al flujo existente</option>
+                </select>
+              </label>
+            </div>
+            <button class="btn btn--ghost" type="button" data-apply-gradient="${indice}">${svgIcono("chart")}Aplicar gradiente</button>
           </section>
 
           <section class="assistant-card">
@@ -399,6 +423,9 @@ listaProyectos.addEventListener("input", evento => {
     ["data-range-start", "periodoDesde"],
     ["data-range-end", "periodoHasta"],
     ["data-range-amount", "montoRepetido"],
+    ["data-gradient-base", "gradienteBase"],
+    ["data-gradient", "gradiente"],
+    ["data-gradient-end", "periodoGradienteHasta"],
   ];
   for (const [atributo, propiedad] of propiedades) {
     if (objetivo.matches(`[${atributo}]`)) {
@@ -412,6 +439,8 @@ listaProyectos.addEventListener("change", evento => {
   const objetivo = evento.target;
   if (objetivo.matches("[data-range-mode]")) {
     proyectos[Number(objetivo.dataset.rangeMode)].modoRango = objetivo.value;
+  } else if (objetivo.matches("[data-gradient-mode]")) {
+    proyectos[Number(objetivo.dataset.gradientMode)].modoGradiente = objetivo.value;
   }
 });
 
@@ -428,11 +457,14 @@ function leerMonto(valor, etiqueta) {
 }
 
 function aplicarAsistente(evento) {
-  const boton = evento.target.closest("[data-apply-investment], [data-apply-range], [data-apply-salvage]");
+  const boton = evento.target.closest(
+    "[data-apply-investment], [data-apply-range], [data-apply-gradient], [data-apply-salvage]",
+  );
   if (!boton) return;
   errorEntrada.hidden = true;
   const indice = Number(
-    boton.dataset.applyInvestment ?? boton.dataset.applyRange ?? boton.dataset.applySalvage,
+    boton.dataset.applyInvestment ?? boton.dataset.applyRange ??
+    boton.dataset.applyGradient ?? boton.dataset.applySalvage,
   );
   const proyecto = proyectos[indice];
 
@@ -445,6 +477,29 @@ function aplicarAsistente(evento) {
       proyecto.flujos[ultimo] = numeroActual(proyecto.flujos[ultimo]) -
         proyecto.salvamentoAplicado + salvamento;
       proyecto.salvamentoAplicado = salvamento;
+    } else if (boton.hasAttribute("data-apply-gradient")) {
+      const base = leerMonto(proyecto.gradienteBase, "el flujo del periodo 1 (A)");
+      const gradiente = leerMonto(proyecto.gradiente, "el gradiente (G)");
+      const hasta = Number(proyecto.periodoGradienteHasta);
+      if (!Number.isInteger(hasta) || hasta < 1) {
+        throw new Error("Indica un último periodo válido (N), igual o mayor que 1.");
+      }
+
+      while (proyectos[0].flujos.length <= hasta) agregarPeriodoSinRenderizar();
+      for (let periodo = 1; periodo <= hasta; periodo++) {
+        const flujoGradiente = base + (periodo - 1) * gradiente;
+        if (!Number.isFinite(flujoGradiente)) {
+          throw new Error(`El flujo calculado para el periodo ${periodo} está fuera de rango.`);
+        }
+        if (proyecto.modoGradiente === "sumar") {
+          proyecto.flujos[periodo] = numeroActual(proyecto.flujos[periodo]) + flujoGradiente;
+        } else {
+          const salvamentoAlFinal = periodo === proyecto.flujos.length - 1
+            ? proyecto.salvamentoAplicado
+            : 0;
+          proyecto.flujos[periodo] = flujoGradiente + salvamentoAlFinal;
+        }
+      }
     } else {
       const desde = Number(proyecto.periodoDesde);
       const hasta = Number(proyecto.periodoHasta);
