@@ -26,8 +26,10 @@ comparación incremental siempre se realiza con Python.
   gradiente aritmético opcional.
 - Gráficos dibujados en el navegador, sin CDN ni conexión a internet durante el uso.
 
-El periodo 0 suele ser una inversión negativa. Los ingresos se ingresan positivos
-y los costos negativos. El asistente de flujos repetidos puede reemplazar el flujo
+El signo depende del punto de vista: dinero recibido positivo y pagado negativo.
+En una inversión típica, el desembolso inicial es negativo; para calcular el interés
+de un préstamo desde quien lo recibe, el préstamo es positivo y sus cuotas negativas.
+Los ingresos se ingresan positivos y los costos negativos. El asistente de flujos repetidos puede reemplazar el flujo
 de un rango o sumarse a los valores existentes cuando coinciden varios conceptos
 en un periodo. El asistente de salvamento suma el valor ingresado al último periodo.
 La tabla siempre muestra el flujo final que usará el motor. También se puede editar
@@ -40,8 +42,11 @@ La unidad de los periodos debe coincidir con la del gradiente. El salvamento se 
 por separado al último periodo.
 El selector permite indicar años o meses: al trabajar con meses, la TIR también
 se muestra como tasa efectiva anual equivalente y la TMAR ingresada como anual
-se convierte a su equivalente mensual. Si solo se conoce una TMAR por periodo,
-selecciona «Otra / no especificada» para ingresarla directamente.
+se convierte a su equivalente mensual. Para otra unidad, selecciona «Otra / no
+especificada». Puedes indicar opcionalmente cuántos periodos de esa unidad hay
+por año (por ejemplo, 24 quincenas); así se muestra la TIR por periodo y su tasa
+efectiva anual equivalente, y la TMAR anual se convierte a la tasa del periodo.
+Si dejas ese dato vacío, la TIR y la TMAR se interpretan por periodo.
 
 La entrada manual funciona sin una clave de IA. La función avanzada envía el
 texto y/o la imagen a Groq para proponer flujos; revisa esos valores antes de
@@ -117,7 +122,9 @@ consultar Groq.
 1. Selecciona TIR individual o comparación incremental. En modo incremental
    aparecen dos alternativas; usa «Agregar alternativa» para añadir más.
 2. Usa el asistente de inversión para escribir el monto positivo; la aplicación
-   lo registra negativo en el periodo 0.
+   lo registra negativo en el periodo 0. Si calculas un préstamo desde quien lo
+   recibe, escribe el préstamo positivo directamente en la tabla y las cuotas
+   negativas.
 3. Para un beneficio o costo repetido, especifica los periodos inicial y final
    y el monto por periodo. Usa «Reemplazar» para llenar el rango o «Sumar» cuando
    deseas combinarlo con un flujo ya ingresado.
@@ -129,10 +136,12 @@ consultar Groq.
    Se suma al flujo del último periodo; no lo vuelvas a incluir en la tabla.
 6. Ingresa directamente en la tabla los flujos que varían entre periodos. Usa
    «Agregar periodo» o «Quitar último periodo» para ajustar la duración. Todas
-   las alternativas mantienen el mismo número de periodos.
+   las alternativas mantienen el mismo número de periodos. En periodos sin
+   movimientos (por ejemplo, antes de la primera cuota), escribe `0`.
 7. Introduce la TMAR como porcentaje (por ejemplo, `13` para 13%). Es obligatoria
    para el análisis incremental. Con periodos en meses se interpreta como tasa
-   anual y se convierte automáticamente a mensual.
+   anual y se convierte automáticamente a mensual. En otra unidad, indica
+   periodos por año si la TMAR está expresada como anual; si no, se usa por periodo.
 8. Pulsa «Resolver ejercicio» para consultar los pasos, el resultado y los
    gráficos.
 

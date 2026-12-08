@@ -17,6 +17,7 @@ class ResolverApiTests(unittest.TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertIn(b'id="btn-quitar-periodo"', respuesta.data)
         self.assertIn(b'id="unidad-periodo"', respuesta.data)
+        self.assertIn(b'id="input-periodos-anio"', respuesta.data)
         self.assertIn(b'data-tab="avanzadas"', respuesta.data)
         self.assertIn(b'id="theme-picker"', respuesta.data)
         self.assertIn(b'data-theme-choice="oscuro"', respuesta.data)
@@ -93,6 +94,35 @@ class ResolverApiTests(unittest.TestCase):
         self.assertEqual(resultado["tir"], [0.1, 0.2])
         self.assertEqual(resultado["pasos"][-1]["titulo"], "6. Verificar las tasas encontradas")
         self.assertIn("VAN(10.00 %)", resultado["pasos"][-1]["contenido"])
+
+    def test_resuelve_prestamo_con_cuotas_diferidas(self):
+        respuesta = self.client.post("/api/resolver", json={
+            "proyectos": [{
+                "nombre": "Préstamo",
+                "flujos": [28500, 0, 0, 0] + [-950] * 36,
+            }],
+        })
+
+        self.assertEqual(respuesta.status_code, 200)
+        resultado = respuesta.get_json()
+        self.assertAlmostEqual(resultado["tir"][0], 0.00870619, places=6)
+
+    def test_compara_proyectos_con_tir_multiple_de_tres_raices(self):
+        respuesta = self.client.post("/api/resolver", json={
+            "tipo_analisis": "incremental",
+            "tmar": 0.13,
+            "proyectos": [
+                {"nombre": "X", "flujos": [-1000, 300, 500, 800, 0]},
+                {"nombre": "Y", "flujos": [-1500, 500, 500, 500, 1000]},
+                {"nombre": "Z", "flujos": [-1000, 4100, -5580, 2520, 0]},
+            ],
+        })
+
+        self.assertEqual(respuesta.status_code, 200)
+        resultado = respuesta.get_json()
+        proyecto_z = next(p for p in resultado["proyectos"] if p["nombre"] == "Z")
+        self.assertEqual(proyecto_z["tir"], [0.2, 0.4, 0.5])
+        self.assertTrue(resultado["respuesta_final"].endswith("Y."))
 
     def test_rechaza_periodos_vacios_y_tmar_invalida(self):
         respuesta_flujo = self.client.post("/api/resolver", json={

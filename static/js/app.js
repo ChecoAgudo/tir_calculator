@@ -10,6 +10,8 @@ const tabButtons = document.querySelectorAll(".tab-btn");
 const tabPanels = document.querySelectorAll(".tab-panel");
 const tipoAnalisis = document.getElementById("tipo-analisis");
 const unidadPeriodo = document.getElementById("unidad-periodo");
+const controlPeriodosAnio = document.getElementById("control-periodos-anio");
+const inputPeriodosAnio = document.getElementById("input-periodos-anio");
 const inputTmar = document.getElementById("input-tmar");
 const listaProyectos = document.getElementById("proyectos-entrada");
 const btnAgregarProyecto = document.getElementById("btn-agregar-proyecto");
@@ -253,17 +255,23 @@ tipoAnalisis.addEventListener("change", () => {
   renderProyectos();
 });
 
-function actualizarAyudaTmar() {
+function actualizarAyudaTmar(renderizarProyectos = false) {
   const ayuda = document.getElementById("tmar-hint");
+  const esOtraUnidad = unidadPeriodo.value === "otro";
+  controlPeriodosAnio.hidden = !esOtraUnidad;
+  const hayFrecuenciaAnual = inputPeriodosAnio.value.trim() !== "";
   ayuda.textContent = unidadPeriodo.value === "meses"
     ? "anual; se convierte a mensual"
     : unidadPeriodo.value === "anios"
       ? "escribe la tasa anual"
-      : "escribe la tasa por periodo";
-  renderProyectos();
+      : hayFrecuenciaAnual
+        ? "anual; se convierte al periodo"
+        : "por periodo; opcionalmente anual";
+  if (renderizarProyectos) renderProyectos();
 }
 
-unidadPeriodo.addEventListener("change", actualizarAyudaTmar);
+unidadPeriodo.addEventListener("change", () => actualizarAyudaTmar(true));
+inputPeriodosAnio.addEventListener("input", () => actualizarAyudaTmar());
 
 btnAgregarProyecto.addEventListener("click", () => {
   proyectos.push(nuevoProyecto(`Proyecto ${proyectos.length + 1}`, proyectos[0].flujos.length));
@@ -336,6 +344,7 @@ function cargarFlujosExtraidos(datos) {
   unidadPeriodo.value = ["anios", "meses", "otro"].includes(datos.unidad_periodo)
     ? datos.unidad_periodo
     : "otro";
+  inputPeriodosAnio.value = "";
   if (datos.tmar !== null && datos.tmar !== undefined) {
     const tmar = Number(datos.tmar);
     if (!Number.isFinite(tmar) || tmar <= -1) {
@@ -360,6 +369,7 @@ function cargarFlujosExtraidos(datos) {
   });
 
   ultimoResultado = null;
+  actualizarAyudaTmar();
   document.getElementById("graficos-empty").hidden = false;
   ["chart-flujo", "chart-van"].forEach(id => {
     const canvas = document.getElementById(id);
@@ -566,15 +576,29 @@ function obtenerDatosEntrada() {
   if (tmarIngresada !== null && tmarIngresada <= -1) {
     throw new Error("La TMAR debe ser mayor que -100 %.");
   }
+  const frecuenciaTexto = inputPeriodosAnio.value.trim();
+  const periodosPorAnio = unidadPeriodo.value === "otro" && frecuenciaTexto !== ""
+    ? Number(frecuenciaTexto)
+    : null;
+  if (periodosPorAnio !== null &&
+      (!Number.isFinite(periodosPorAnio) || periodosPorAnio <= 0)) {
+    throw new Error("Los periodos por año deben ser un número mayor que 0.");
+  }
+  const frecuenciaAnual = unidadPeriodo.value === "meses"
+    ? 12
+    : unidadPeriodo.value === "anios"
+      ? 1
+      : periodosPorAnio;
   const tmar = tmarIngresada === null
     ? null
-    : unidadPeriodo.value === "meses"
-      ? (1 + tmarIngresada) ** (1 / 12) - 1
-      : tmarIngresada;
+    : frecuenciaAnual === null
+      ? tmarIngresada
+      : (1 + tmarIngresada) ** (1 / frecuenciaAnual) - 1;
 
   return {
     tipo_analisis: tipoAnalisis.value,
     unidad_periodo: unidadPeriodo.value,
+    periodos_por_anio: periodosPorAnio,
     tmar,
     tmar_ingresada: tmarIngresada,
     proyectos: proyectosNormalizados,
@@ -630,15 +654,21 @@ function renderDatos(datos) {
   const tipo = datos.tipo_analisis === "incremental" ? "Análisis incremental" : "TIR individual";
   const unidad = datos.unidad_periodo === "anios"
     ? "años"
-    : datos.unidad_periodo === "meses" ? "meses" : "periodos";
+    : datos.unidad_periodo === "meses"
+      ? "meses"
+      : datos.periodos_por_anio
+        ? `periodos (${datos.periodos_por_anio} por año)`
+        : "periodos";
   let tmar = "";
   if (datos.tmar !== null) {
-    const referencia = datos.unidad_periodo === "otro"
+    const referencia = datos.unidad_periodo === "otro" && datos.periodos_por_anio === null
       ? `${(datos.tmar * 100).toFixed(2)} % por periodo`
       : `${(datos.tmar_ingresada * 100).toFixed(2)} % anual`;
     const aplicada = datos.unidad_periodo === "meses"
       ? `; aplicada como ${(datos.tmar * 100).toFixed(4)} % mensual`
-      : "";
+      : datos.unidad_periodo === "otro" && datos.periodos_por_anio !== null
+        ? `; aplicada como ${(datos.tmar * 100).toFixed(4)} % por periodo`
+        : "";
     tmar = `<span class="badge">TMAR: ${referencia}${aplicada}</span>`;
   }
   contenedorDatos.innerHTML =
@@ -654,13 +684,18 @@ function renderPasos(pasos) {
   `).join("");
 }
 
-function describirTasa(tasa, unidad) {
+function describirTasa(tasa, unidad, periodosPorAnio = null) {
   const porcentaje = `${(tasa * 100).toFixed(2)} %`;
   if (unidad === "meses") {
     const anual = ((1 + tasa) ** 12 - 1) * 100;
     return `${porcentaje} mensual (equivale a ${anual.toFixed(2)} % efectivo anual)`;
   }
-  return unidad === "anios" ? `${porcentaje} anual` : `${porcentaje} por periodo`;
+  if (unidad === "anios") return `${porcentaje} anual`;
+  if (periodosPorAnio !== null) {
+    const anual = ((1 + tasa) ** periodosPorAnio - 1) * 100;
+    return `${porcentaje} por periodo (equivale a ${anual.toFixed(2)} % efectivo anual)`;
+  }
+  return `${porcentaje} por periodo`;
 }
 
 function renderSolucion(resultado, datos) {
@@ -670,7 +705,9 @@ function renderSolucion(resultado, datos) {
     resultado.proyectos.forEach(proyecto => {
       const nombre = escaparHtml(proyecto.nombre);
       const tasas = proyecto.tir.length
-        ? proyecto.tir.map(tasa => describirTasa(tasa, datos.unidad_periodo)).join("; ")
+        ? proyecto.tir.map(tasa => describirTasa(
+          tasa, datos.unidad_periodo, datos.periodos_por_anio,
+        )).join("; ")
         : "N/D";
       html += `<h3>${nombre}</h3>`;
       html += `<p><span class="badge ${proyecto.clasificacion.cambios_signo > 1 ? "badge--mixta" : ""}">`;
@@ -690,9 +727,11 @@ function renderSolucion(resultado, datos) {
     html += `<p>${escaparHtml(resultado.clasificacion.explicacion)}</p>`;
     html += "<h3>Desarrollo paso a paso</h3>";
     html += renderPasos(resultado.pasos);
-    if (datos.unidad_periodo === "meses" && resultado.tir.length) {
+    if ((datos.unidad_periodo === "meses" || datos.periodos_por_anio !== null) && resultado.tir.length) {
       html += `<p class="entry-note"><strong>Equivalencia efectiva anual:</strong> ${resultado.tir
-        .map(tasa => describirTasa(tasa, datos.unidad_periodo)).join("; ")}.</p>`;
+        .map(tasa => describirTasa(
+          tasa, datos.unidad_periodo, datos.periodos_por_anio,
+        )).join("; ")}.</p>`;
     }
   }
 

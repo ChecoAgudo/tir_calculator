@@ -121,6 +121,11 @@
             <option value="otro">Otra / no especificada</option>
           </select>
         </div>
+        <div class="control-field" id="control-periodos-anio" hidden>
+          <label for="input-periodos-anio">Periodos de este tipo por año <span class="hint">opcional</span></label>
+          <input type="number" id="input-periodos-anio" min="0" step="any"
+            placeholder="Ej. 24 quincenas">
+        </div>
         <div class="control-field">
           <label for="input-tmar">TMAR (%) <span class="hint" id="tmar-hint">escribe la tasa anual</span></label>
           <input type="number" id="input-tmar" step="any" placeholder="Ej. 13">
@@ -128,11 +133,11 @@
       </div>
 
       <div class="entry-note" role="note">
-        <strong>Cómo leer el enunciado:</strong> el periodo 0 es la inversión y se ingresa negativa.
-        Los periodos siguientes son cobros (positivos) o costos (negativos). Los asistentes permiten
-        repetir un monto, crear un gradiente aritmético opcional y sumar el salvamento al último
-        periodo. La tabla muestra el flujo total que se usará para calcular. Si una alternativa no
-        tiene flujo en un periodo, ingresa 0; no dejes celdas vacías.
+        <strong>Cómo leer el enunciado:</strong> define el punto de vista y sé consistente: el dinero
+        recibido es positivo y el pagado es negativo. En una inversión típica, el desembolso del
+        periodo 0 es negativo; para calcular el interés de un préstamo desde el lado de quien lo
+        recibe, el préstamo es positivo y las cuotas son negativas. Los asistentes escriben en la
+        tabla; no vuelvas a sumar allí el mismo concepto. Si no hay flujo en un periodo, ingresa 0.
       </div>
 
       <div id="proyectos-entrada" class="project-list"></div>
@@ -203,15 +208,15 @@
       <div class="guide-grid">
         <article class="guide-card">
           <h3>1. Define la unidad y duración</h3>
-          <p>Identifica si cada periodo representa un año, un mes u otro intervalo. Un flujo mensual de tres años tiene periodo 0 y luego los meses 1 a 36.</p>
+          <p>Identifica si cada periodo representa un año, un mes u otro intervalo. Un flujo mensual de tres años tiene periodo 0 y luego los meses 1 a 36. La TIR se expresa por periodo; con meses también se muestra su equivalente efectivo anual. Para otra unidad (por ejemplo, quincenas), puedes indicar cuántos periodos hay en un año para mostrar también esa equivalencia; si lo dejas vacío, la tasa queda por periodo.</p>
         </article>
         <article class="guide-card">
           <h3>2. Registra el periodo 0</h3>
-          <p>La inversión inicial se escribe como salida, es decir, con signo negativo. El asistente manual acepta el costo positivo y lo convierte automáticamente.</p>
+          <p>En una inversión, el desembolso inicial va con signo negativo y puedes usar el asistente de inversión. En un préstamo visto desde quien lo recibe, el dinero recibido va positivo; ingrésalo directamente en la tabla, pues el asistente de inversión lo convierte a negativo.</p>
         </article>
         <article class="guide-card">
           <h3>3. Ingresa cada flujo neto</h3>
-          <p>En cada periodo suma ingresos y resta costos. Ingresos son positivos; costos y gastos son negativos. Si un periodo no tiene flujo, escribe cero.</p>
+          <p>En cada periodo suma ingresos y resta costos. Ingresos son positivos; costos y gastos son negativos. Si un pago empieza más adelante, escribe 0 en los periodos anteriores sin movimiento; no dejes celdas vacías.</p>
         </article>
         <article class="guide-card">
           <h3>4. Registra un incremento o gradiente</h3>
@@ -227,7 +232,7 @@
         </article>
         <article class="guide-card">
           <h3>7. Revisa la TMAR</h3>
-          <p>Escribe porcentajes como 13 para representar 13 %. Con periodos en meses, ingresa la TMAR anual; la aplicación la convierte a su equivalente mensual.</p>
+          <p>Escribe porcentajes como 13 para representar 13 %. En años y meses, la aplicación interpreta la TMAR como anual y la convierte a la unidad del flujo. Con otra unidad, indica periodos por año si la TMAR también está expresada como anual; de lo contrario, se interpreta por periodo.</p>
         </article>
         <article class="guide-card guide-card--example">
           <h3>Ejemplo de gradiente aritmético</h3>
@@ -240,6 +245,12 @@
           <p>Inversión de 1000, ingresos de 600 al final de los años 1 y 2:</p>
           <p><code>Periodo: 0, 1, 2</code><br><code>Flujo: -1000, 600, 600</code></p>
           <p>En «Ingreso de datos», usa el asistente de inversión para el periodo 0 y escribe los otros dos flujos en la tabla.</p>
+        </article>
+        <article class="guide-card guide-card--example">
+          <h3>Ejemplo de préstamo con cuotas diferidas</h3>
+          <p>Préstamo recibido de 28 500 y 36 cuotas mensuales de 950, desde el mes 4 hasta el 39:</p>
+          <p><code>Periodo 0: +28500</code>; <code>meses 1–3: 0</code>; <code>meses 4–39: -950</code>.</p>
+          <p>Selecciona «Meses». El resultado es aproximadamente 0,87 % mensual. Para generar las cuotas, usa el asistente de flujo repetido del periodo 4 al 39 y escribe los ceros y el préstamo en la tabla.</p>
         </article>
         <article class="guide-card guide-card--example">
           <h3>Usar las funciones avanzadas</h3>
