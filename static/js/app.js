@@ -72,6 +72,7 @@ function nuevoProyecto(nombre, cantidadPeriodos) {
     flujos: Array(cantidadPeriodos).fill(""),
     inversion: "",
     salvamento: "",
+    salvamentoPorcentaje: "",
     salvamentoAplicado: 0,
     periodoDesde: "1",
     periodoHasta: "1",
@@ -186,9 +187,12 @@ function renderProyectos() {
 
           <section class="assistant-card">
             <h4>Salvamento o venta final</h4>
-            <p>Se suma al último periodo. No vuelvas a incluirlo en el monto del flujo de ese periodo.</p>
+            <p>Ingresa el monto o un porcentaje de la inversión inicial; se suma al último periodo. Completa solo una opción.</p>
             <label>Valor final <input type="number" step="any" data-salvage="${indice}"
               value="${escaparHtml(proyecto.salvamento)}" placeholder="Ej. 800000"></label>
+            <label>Porcentaje de la inversión inicial (%) <input type="number" min="0" step="any"
+              data-salvage-percent="${indice}" value="${escaparHtml(proyecto.salvamentoPorcentaje)}"
+              placeholder="Ej. 30"></label>
             <button class="btn btn--ghost" type="button" data-apply-salvage="${indice}">${svgIcono("plus")}Sumar al último periodo</button>
           </section>
         </div>
@@ -420,6 +424,7 @@ listaProyectos.addEventListener("input", evento => {
   const propiedades = [
     ["data-investment", "inversion"],
     ["data-salvage", "salvamento"],
+    ["data-salvage-percent", "salvamentoPorcentaje"],
     ["data-range-start", "periodoDesde"],
     ["data-range-end", "periodoHasta"],
     ["data-range-amount", "montoRepetido"],
@@ -472,7 +477,29 @@ function aplicarAsistente(evento) {
     if (boton.hasAttribute("data-apply-investment")) {
       proyecto.flujos[0] = -Math.abs(leerMonto(proyecto.inversion, "la inversión inicial"));
     } else if (boton.hasAttribute("data-apply-salvage")) {
-      const salvamento = leerMonto(proyecto.salvamento, "el valor de salvamento o venta");
+      const tieneMonto = String(proyecto.salvamento).trim() !== "";
+      const tienePorcentaje = String(proyecto.salvamentoPorcentaje).trim() !== "";
+      if (tieneMonto === tienePorcentaje) {
+        throw new Error("Ingresa el valor final o su porcentaje sobre la inversión inicial, pero no ambos.");
+      }
+
+      let salvamento;
+      if (tienePorcentaje) {
+        const porcentaje = leerMonto(proyecto.salvamentoPorcentaje, "el porcentaje de salvamento");
+        if (porcentaje < 0) {
+          throw new Error("El porcentaje de salvamento no puede ser negativo.");
+        }
+        const inversionInicial = String(proyecto.flujos[0]).trim() !== ""
+          ? proyecto.flujos[0]
+          : proyecto.inversion;
+        const base = Math.abs(leerMonto(inversionInicial, "la inversión inicial para calcular el salvamento"));
+        salvamento = base * porcentaje / 100;
+        if (!Number.isFinite(salvamento)) {
+          throw new Error("El salvamento calculado está fuera de rango.");
+        }
+      } else {
+        salvamento = leerMonto(proyecto.salvamento, "el valor de salvamento o venta");
+      }
       const ultimo = proyecto.flujos.length - 1;
       proyecto.flujos[ultimo] = numeroActual(proyecto.flujos[ultimo]) -
         proyecto.salvamentoAplicado + salvamento;

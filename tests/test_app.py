@@ -27,6 +27,7 @@ class ResolverApiTests(unittest.TestCase):
         with self.client.get("/static/js/app.js") as script:
             self.assertEqual(script.status_code, 200)
             self.assertIn(b"data-apply-gradient", script.get_data())
+            self.assertIn(b"data-salvage-percent", script.get_data())
         self.assertNotIn(b"chart.umd.js", respuesta.data)
 
     def test_endpoint_de_salud_confirma_que_la_app_esta_disponible(self):

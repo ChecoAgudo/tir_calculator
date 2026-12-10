@@ -29,7 +29,9 @@ comparación incremental siempre se realiza con Python.
 El periodo 0 suele ser una inversión negativa. Los ingresos se ingresan positivos
 y los costos negativos. El asistente de flujos repetidos puede reemplazar el flujo
 de un rango o sumarse a los valores existentes cuando coinciden varios conceptos
-en un periodo. El asistente de salvamento suma el valor ingresado al último periodo.
+en un periodo. El asistente de salvamento suma al último periodo el monto ingresado
+o, alternativamente, calcula el salvamento como porcentaje de la inversión inicial.
+Completa solo una de esas dos opciones.
 La tabla siempre muestra el flujo final que usará el motor. También se puede editar
 cualquier celda directamente. Las tasas se interpretan en la unidad de los periodos
 (por ejemplo, periodos mensuales producen una TIR mensual).
@@ -125,8 +127,9 @@ consultar Groq.
    escribe el flujo del periodo 1 (`A`), el incremento o decremento por periodo (`G`)
    y el último periodo (`N`). El asistente genera `A`, `A + G`, `A + 2G`…; úsalo
    únicamente cuando el ejercicio incluya un gradiente.
-5. Si hay salvamento o venta, escribe su valor en el asistente correspondiente.
-   Se suma al flujo del último periodo; no lo vuelvas a incluir en la tabla.
+5. Si hay salvamento o venta, escribe su monto o el porcentaje indicado sobre la
+   inversión inicial en el asistente correspondiente. Completa solo una opción;
+   se suma al flujo del último periodo. No lo vuelvas a incluir en la tabla.
 6. Ingresa directamente en la tabla los flujos que varían entre periodos. Usa
    «Agregar periodo» o «Quitar último periodo» para ajustar la duración. Todas
    las alternativas mantienen el mismo número de periodos.
