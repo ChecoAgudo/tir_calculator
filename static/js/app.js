@@ -676,12 +676,164 @@ function renderDatos(datos) {
 }
 
 function renderPasos(pasos) {
-  return pasos.map(paso => `
-    <div class="paso">
-      <h4>${escaparHtml(paso.titulo)}</h4>
-      <p>${escaparHtml(paso.contenido)}</p>
-    </div>
-  `).join("");
+  return pasos.map(paso => {
+    const contenido = renderizarContenidoPaso(paso.contenido);
+    return `
+      <div class="paso">
+        <h4>${escaparHtml(paso.titulo)}</h4>
+        ${contenido}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderizarContenidoPaso(contenido) {
+  const dinero = "-?\\$[\\d,]+\\.\\d{2}";
+  const numero = "-?[\\d,]+\\.\\d{2,4}";
+  const porcentaje = "-?[\\d,]+\\.\\d{2} %";
+  const reglas = [
+    {
+      patron: new RegExp(`0 = ${dinero}/\\(1\\+i\\)\\^\\d+(?: \\+ ${dinero}/\\(1\\+i\\)\\^\\d+)*`, "g"),
+      display: true,
+      latex: expresion => {
+        const terminos = Array.from(expresion.matchAll(new RegExp(`(${dinero})/\\(1\\+i\\)\\^(\\d+)`, "g")));
+        const fracciones = terminos.map(([, monto, periodo]) =>
+          `\\frac{${formatearDineroLatex(monto)}}{(1+i)^{${periodo}}}`);
+        const filas = [];
+        for (let indice = 0; indice < fracciones.length; indice += 2) {
+          const inicio = indice === 0 ? "0 &= " : "&\\quad + ";
+          filas.push(`${inicio}${fracciones.slice(indice, indice + 2).join(" + ")}`);
+        }
+        return `\\begin{aligned}${filas.join("\\\\")}\\end{aligned}`;
+      },
+    },
+    {
+      patron: new RegExp(`VA_(\\d+) = (${dinero}) / \\(1 \\+ (-?[\\d.]+)\\)\\^(\\d+) = (${dinero})`, "g"),
+      display: true,
+      latex: (_expresion, periodo, flujo, tasa, exponente, valorActual) =>
+        `\\mathrm{VA}_{${periodo}} = \\frac{${formatearDineroLatex(flujo)}}{(1+${tasa})^{${exponente}}} = ${formatearDineroLatex(valorActual)}`,
+    },
+    {
+      patron: new RegExp(`0 = (?:\\(${dinero}\\)·x\\^\\d+)(?: \\+ \\(${dinero}\\)·x\\^\\d+)*`, "g"),
+      display: true,
+      latex: expresion => {
+        const terminos = Array.from(expresion.matchAll(new RegExp(`\\((${dinero})\\)·x\\^(\\d+)`, "g")));
+        const polinomio = terminos.map(([, coeficiente, grado]) =>
+          `\\left(${formatearDineroLatex(coeficiente)}\\right)x^{${grado}}`);
+        return `0 = ${polinomio.join(" + ")}`;
+      },
+    },
+    {
+      patron: new RegExp(`a = (${dinero}), b = (${dinero}), c = (${dinero})\\s+→\\s+Discriminante = b² − 4ac = (${numero}) − \\((${numero})\\) = (${numero})`, "g"),
+      display: true,
+      latex: (_expresion, a, b, c, cuadradoB, cuatroAC, discriminante) =>
+        `\\begin{aligned}a &= ${formatearDineroLatex(a)} \\\\ b &= ${formatearDineroLatex(b)} \\\\ c &= ${formatearDineroLatex(c)} \\\\ \\Delta &= b^2 - 4ac \\\\ &= ${formatearNumeroLatex(cuadradoB)} - \\left(${formatearNumeroLatex(cuatroAC)}\\right) = ${formatearNumeroLatex(discriminante)}\\end{aligned}`,
+    },
+    {
+      patron: /x = \(−b ± √Δ\) \/ \(2a\)\s+→\s+x₁ = (-?[\d,]+\.\d{6}) ,\s+x₂ = (-?[\d,]+\.\d{6})/g,
+      display: true,
+      latex: (_expresion, x1, x2) =>
+        `x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} \\quad x_1 = ${formatearNumeroLatex(x1)} \\quad x_2 = ${formatearNumeroLatex(x2)}`,
+    },
+    {
+      patron: new RegExp(`VAN_incremental\\((${porcentaje})\\) = (${dinero})`, "g"),
+      latex: (_expresion, tasa, valor) =>
+        `\\operatorname{VAN}_{\\mathrm{incremental}}(${formatearPorcentajeLatex(tasa)}) = ${formatearDineroLatex(valor)}`,
+    },
+    {
+      patron: new RegExp(`VAN\\((${porcentaje})\\) = (${dinero})`, "g"),
+      latex: (_expresion, tasa, valor) =>
+        `\\operatorname{VAN}(${formatearPorcentajeLatex(tasa)}) = ${formatearDineroLatex(valor)}`,
+    },
+    {
+      patron: new RegExp(`x = 1 \\+ (-?[\\d.]+) = (-?[\\d.]+)`, "g"),
+      latex: (_expresion, tasa, x) => `x = 1 + (${tasa}) = ${x}`,
+    },
+    {
+      patron: new RegExp(`(${porcentaje}) (≥|<) TMAR \\((${porcentaje})\\)`, "g"),
+      latex: (_expresion, tasa, operador, tmar) =>
+        `${formatearPorcentajeLatex(tasa)} ${operador === "≥" ? "\\geq" : "<"} \\operatorname{TMAR}(${formatearPorcentajeLatex(tmar)})`,
+    },
+    {
+      patron: /Tasas candidatas: (-?[\d,]+\.\d{2} %)(?:, -?[\d,]+\.\d{2} %)*/g,
+      latex: expresion => {
+        const tasas = expresion.match(/-?[\d,]+\.\d{2} %/g) || [];
+        return `\\text{Tasas candidatas: } ${tasas.map(formatearPorcentajeLatex).join(", ")}`;
+      },
+    },
+    {
+      patron: /ΔFlujo = \[-?\d+(?:\.\d+)?(?:, -?\d+(?:\.\d+)?)*\]/g,
+      latex: expresion => {
+        const flujos = expresion.match(/-?\d+(?:\.\d+)?/g) || [];
+        return `\\Delta \\mathrm{Flujo} = \\left[${flujos.join(", ")}\\right]`;
+      },
+    },
+    {
+      patron: /x\^[n\d]+|P\(x\) = 0/g,
+      latex: expresion => expresion === "P(x) = 0"
+        ? "P(x) = 0"
+        : `x^{${expresion.slice(2)}}`,
+    },
+    {
+      patron: /\[-?[\d,]+(?:\.\d+)?(?:, -?[\d,]+(?:\.\d+)?)*\]/g,
+      latex: expresion => {
+        const coeficientes = expresion.slice(1, -1).split(", ");
+        return `\\left[${coeficientes.map(formatearNumeroLatex).join(", ")}\\right]`;
+      },
+    },
+    {
+      patron: new RegExp(porcentaje, "g"),
+      latex: formatearPorcentajeLatex,
+    },
+    {
+      patron: new RegExp(dinero, "g"),
+      latex: formatearDineroLatex,
+    },
+  ];
+
+  const coincidencias = reglas.flatMap(regla =>
+    Array.from(contenido.matchAll(regla.patron), coincidencia => ({
+      inicio: coincidencia.index,
+      fin: coincidencia.index + coincidencia[0].length,
+      latex: regla.latex(...coincidencia),
+      display: Boolean(regla.display),
+    })),
+  ).sort((a, b) => a.inicio - b.inicio || b.fin - a.fin);
+
+  let html = "";
+  let texto = "";
+  let cursor = 0;
+  for (const coincidencia of coincidencias) {
+    if (coincidencia.inicio < cursor) continue;
+    texto += escaparHtml(contenido.slice(cursor, coincidencia.inicio));
+    const formula = katex.renderToString(coincidencia.latex, {
+      displayMode: coincidencia.display,
+      throwOnError: true,
+    });
+    if (coincidencia.display) {
+      if (texto.trim()) html += `<p>${texto}</p>`;
+      texto = "";
+      html += `<div class="paso__formula paso__formula--display" role="region" aria-label="Ecuación matemática" tabindex="0">${formula}</div>`;
+    } else {
+      texto += `<span class="paso__formula paso__formula--inline">${formula}</span>`;
+    }
+    cursor = coincidencia.fin;
+  }
+  texto += escaparHtml(contenido.slice(cursor));
+  if (texto.trim()) html += `<p>${texto}</p>`;
+  return html || `<p>${escaparHtml(contenido)}</p>`;
+}
+
+function formatearNumeroLatex(numero) {
+  return numero.replace(/,/g, "{,}");
+}
+
+function formatearDineroLatex(dinero) {
+  return formatearNumeroLatex(dinero.replace("$", "\\$"));
+}
+
+function formatearPorcentajeLatex(porcentaje) {
+  return `${formatearNumeroLatex(porcentaje.replace(" %", ""))}\\%`;
 }
 
 function describirTasa(tasa, unidad) {
