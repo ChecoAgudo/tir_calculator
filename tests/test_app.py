@@ -23,11 +23,13 @@ class ResolverApiTests(unittest.TestCase):
         self.assertIn(b'hero-cashflows.webp', respuesta.data)
         self.assertIn(b'favicon.svg', respuesta.data)
         self.assertIn(b'id="placeholder-imagen-avanzada"', respuesta.data)
+        self.assertNotIn(b"Groq", respuesta.data)
         self.assertIn("Registra un incremento o gradiente".encode(), respuesta.data)
         with self.client.get("/static/js/app.js") as script:
             self.assertEqual(script.status_code, 200)
             self.assertIn(b"data-apply-gradient", script.get_data())
             self.assertIn(b"data-salvage-percent", script.get_data())
+            self.assertNotIn(b"Groq", script.get_data())
         self.assertNotIn(b"chart.umd.js", respuesta.data)
 
     def test_endpoint_de_salud_confirma_que_la_app_esta_disponible(self):
@@ -51,6 +53,47 @@ class ResolverApiTests(unittest.TestCase):
         self.assertAlmostEqual(resultado["tir"][0], 0.20710678, places=6)
         self.assertAlmostEqual(resultado["van_a_tmar"], 115.70, places=2)
         self.assertTrue(any("VAN(10.00 %)" in paso["contenido"] for paso in resultado["pasos"]))
+
+    def test_muestra_coeficientes_del_polinomio_como_numeros_legibles(self):
+        respuesta = self.client.post("/api/resolver", json={
+            "proyectos": [{
+                "nombre": "Proyecto largo",
+                "flujos": [
+                    -350000, 32500, 30700, 28900, 27100, 25300,
+                    23500, 21700, 19900, 18100, 366300,
+                ],
+            }],
+        })
+
+        self.assertEqual(respuesta.status_code, 200)
+        paso = next(
+            paso for paso in respuesta.get_json()["pasos"]
+            if paso["titulo"] == "3. Resolver el polinomio de grado n"
+        )
+        self.assertIn(
+            "[-350,000, 32,500, 30,700, 28,900",
+            paso["contenido"],
+        )
+        self.assertIn("x^n a x^0", paso["contenido"])
+        self.assertNotIn("np.float64", paso["contenido"])
+
+    def test_agrupa_coeficientes_consecutivos_repetidos(self):
+        respuesta = self.client.post("/api/resolver", json={
+            "proyectos": [{
+                "nombre": "Cuotas iguales",
+                "flujos": [-28500, 0, 0, 0] + [950] * 30,
+            }],
+        })
+
+        self.assertEqual(respuesta.status_code, 200)
+        paso = next(
+            paso for paso in respuesta.get_json()["pasos"]
+            if paso["titulo"] == "3. Resolver el polinomio de grado n"
+        )
+        self.assertIn(
+            "-28,500, 0 (repetido 3 veces), 950 (repetido 30 veces)",
+            paso["contenido"],
+        )
 
     def test_resuelve_ejercicio_del_libro_con_gradiente_y_salvamento(self):
         respuesta = self.client.post("/api/resolver", json={

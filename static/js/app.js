@@ -316,7 +316,7 @@ imagenAvanzada.addEventListener("change", () => {
 
 function cargarFlujosExtraidos(datos) {
   if (!datos || !Array.isArray(datos.proyectos) || !datos.proyectos.length) {
-    throw new Error("Groq no devolvió proyectos para revisar.");
+    throw new Error("El asistente inteligente no devolvió proyectos para revisar.");
   }
 
   const esIncremental = datos.tipo_analisis === "incremental";
@@ -324,7 +324,7 @@ function cargarFlujosExtraidos(datos) {
     throw new Error("El análisis incremental necesita al menos dos alternativas.");
   }
   if (!esIncremental && (datos.tipo_analisis !== "simple" || datos.proyectos.length !== 1)) {
-    throw new Error("La respuesta de Groq tiene un tipo de análisis no válido.");
+    throw new Error("La respuesta del asistente inteligente tiene un tipo de análisis no válido.");
   }
 
   const periodos = Math.max(...datos.proyectos.map(proyecto =>
@@ -371,7 +371,7 @@ function cargarFlujosExtraidos(datos) {
   });
   renderProyectos();
   const resumen = String(datos.resumen || "Revisa los flujos extraídos antes de resolver.");
-  datosIaImportados.textContent = `Datos sugeridos por Groq. ${resumen} Verifica y corrige la tabla antes de resolver.`;
+  datosIaImportados.textContent = `Datos sugeridos por el asistente inteligente. ${resumen} Verifica y corrige la tabla antes de resolver.`;
   datosIaImportados.hidden = false;
   irA("resolucion");
 }
@@ -390,20 +390,23 @@ btnAnalizarAvanzado.addEventListener("click", async () => {
   if (texto) formulario.append("texto", texto);
   if (archivo) formulario.append("imagen", archivo);
   btnAnalizarAvanzado.disabled = true;
-  etiquetaBotonAnalizar.textContent = "Analizando con Groq...";
+  etiquetaBotonAnalizar.textContent = "Analizando con asistente inteligente...";
 
   try {
     const respuesta = await fetch("/api/analizar", { method: "POST", body: formulario });
     const resultado = await respuesta.json();
     if (!respuesta.ok) {
-      throw new Error(resultado.error || "No se pudo analizar el problema.");
+      const mensaje = respuesta.status === 502
+        ? "El asistente inteligente no pudo procesar la solicitud. Verifica la configuración del servicio e inténtalo nuevamente."
+        : resultado.error || "No se pudo analizar el problema.";
+      throw new Error(mensaje);
     }
     cargarFlujosExtraidos(resultado);
   } catch (error) {
     mostrarError(errorAvanzado, error.message || "No se pudo completar el análisis.");
   } finally {
     btnAnalizarAvanzado.disabled = false;
-    etiquetaBotonAnalizar.textContent = "Analizar con Groq";
+    etiquetaBotonAnalizar.textContent = "Analizar con asistente inteligente";
   }
 });
 

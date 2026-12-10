@@ -45,6 +45,30 @@ def fmt_pct(x: float) -> str:
     return f"{x * 100:,.2f} %"
 
 
+def fmt_coefficient(x: float) -> str:
+    value = round(float(x), 2)
+    if value == 0:
+        return "0"
+    if value.is_integer():
+        return f"{value:,.0f}"
+    return f"{value:,.2f}".rstrip("0").rstrip(".")
+
+
+def fmt_coefficients(values: list[float]) -> str:
+    groups: list[tuple[str, int]] = []
+    for value in values:
+        formatted = fmt_coefficient(value)
+        if groups and groups[-1][0] == formatted:
+            previous, count = groups[-1]
+            groups[-1] = (previous, count + 1)
+        else:
+            groups.append((formatted, 1))
+    return ", ".join(
+        f"{value} (repetido {count} veces)" if count > 1 else value
+        for value, count in groups
+    )
+
+
 # --------------------------------------------------------------------------
 # VAN (Valor Actual Neto)
 # --------------------------------------------------------------------------
@@ -208,12 +232,14 @@ def encontrar_tir(cashflows: list[float]) -> dict:
                 "contenido": "Δ < 0 → las raíces son complejas, no existe TIR real.",
             })
     else:
+        coeficientes = fmt_coefficients(cashflows)
         pasos.append({
             "titulo": "3. Resolver el polinomio de grado n",
             "contenido": (
-                f"Se resuelve numéricamente (equivalente al método de "
-                f"ensayo y error descrito en el libro) con los coeficientes "
-                f"{list(np.round(cashflows, 2))}."
+                "Se buscan numéricamente las raíces de P(x) = 0, equivalente "
+                "al método de ensayo y error. Coeficientes de mayor a menor "
+                "grado (x^n a x^0; los repetidos se agrupan indicando su "
+                f"cantidad): [{coeficientes}]."
             ),
         })
 
